@@ -9,6 +9,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 @DisplayName("Workout Tests")
@@ -344,6 +346,23 @@ public class WorkoutTest {
             assertTrue(result.contains("60"));
             assertTrue(result.contains("HIGH"));
             assertTrue(result.contains("Test Exercise"));
+        }
+    }
+
+    @Nested
+    @DisplayName("Comparable Tests")
+    class ComparableTests {
+
+        @Test
+        @DisplayName("Workouts should be sorted by title")
+        void testCompareTo() {
+            Workout cardio = new Workout("Cardio", 30, Intensity.LOW, List.of());
+            Workout abs = new Workout("Abs Blast", 30, Intensity.MEDIUM, List.of());
+
+            List<Workout> workouts = Arrays.asList(cardio, abs);
+            Collections.sort(workouts);
+
+            assertEquals(List.of(abs, cardio), workouts);
         }
     }
 }

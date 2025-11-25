@@ -292,4 +292,26 @@ public class PlanTest {
             assertNotEquals(plan1, plan2);
         }
     }
+
+    @Nested
+    @DisplayName("Comparable Tests")
+    class ComparableTests {
+
+        @Test
+        @DisplayName("Plans should be ordered by start date then client name")
+        void testCompareTo() {
+            Client clientA = new Client("Alice", "Alpha", "alice@example.com", Level.BEGINNER, null);
+            Client clientB = new Client("Bob", "Beta", "bob@example.com", Level.BEGINNER, null);
+
+            Plan planEarlier = new Plan(new ArrayList<>(), new Date(1000), clientB);
+            Plan planLater = new Plan(new ArrayList<>(), new Date(2000), clientA);
+
+            assertTrue(planEarlier.compareTo(planLater) < 0);
+
+            Plan sameDateAlpha = new Plan(new ArrayList<>(), new Date(3000), clientA);
+            Plan sameDateBeta = new Plan(new ArrayList<>(), new Date(3000), clientB);
+
+            assertTrue(sameDateAlpha.compareTo(sameDateBeta) < 0);
+        }
+    }
 }

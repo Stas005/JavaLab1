@@ -6,7 +6,7 @@ import util.UserUtils;
 
 import java.util.Objects;
 
-public class Coach extends User{
+public class Coach extends User {
     private int experienceYears;
     
     public Coach() {
@@ -27,7 +27,7 @@ public class Coach extends User{
             this.experienceYears = experienceYears;
         }
     }
-    
+
     public static Coach createCoach(String firstName, String lastName, int experienceYears) {
         if (CoachUtils.isValidExperienceYears(experienceYears) && UserUtils.isValidName(firstName) && UserUtils.isValidName(lastName)) {
             String email = UserUtils.generateEmailFromNames(firstName, lastName);

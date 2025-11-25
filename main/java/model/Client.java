@@ -5,7 +5,7 @@ import util.UserUtils;
 
 import java.util.Objects;
 
-public class Client extends User{
+public class Client extends User {
     private Level level;
     private Coach coach;
     
@@ -51,7 +51,7 @@ public class Client extends User{
         }
         return null;
     }
-    
+
     @Override 
     public String toString() {
         return "Client{" +

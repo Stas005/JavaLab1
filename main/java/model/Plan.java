@@ -8,7 +8,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 
-public class Plan {
+public class Plan implements Comparable<Plan> {
     private Date startDate;
     private Client client;
     private List<Workout> workouts;
@@ -64,6 +64,22 @@ public class Plan {
     }
     
     @Override
+    public int compareTo(Plan other) {
+        if (other == null) {
+            return 1;
+        }
+
+        int dateComparison = compareDates(this.startDate, other.startDate);
+        if (dateComparison != 0) {
+            return dateComparison;
+        }
+
+        String thisClientName = clientFullName(this.client);
+        String otherClientName = clientFullName(other.client);
+        return compareStringsIgnoreCase(thisClientName, otherClientName);
+    }
+    
+    @Override
     public String toString() {
         return "Plan{" +
                 "startDate=" + startDate +
@@ -87,5 +103,35 @@ public class Plan {
     @Override
     public int hashCode() {
         return Objects.hash(startDate, client, workouts);
+    }
+
+    private static int compareDates(Date first, Date second) {
+        if (first == null && second == null) {
+            return 0;
+        }
+        if (first == null) {
+            return -1;
+        }
+        if (second == null) {
+            return 1;
+        }
+        return first.compareTo(second);
+    }
+
+    private static String clientFullName(Client client) {
+        return client != null ? client.getFullName() : null;
+    }
+
+    private static int compareStringsIgnoreCase(String first, String second) {
+        if (first == null && second == null) {
+            return 0;
+        }
+        if (first == null) {
+            return -1;
+        }
+        if (second == null) {
+            return 1;
+        }
+        return first.compareToIgnoreCase(second);
     }
 }

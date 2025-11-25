@@ -5,7 +5,8 @@ import util.WorkoutUtils;
 
 import java.util.List;
 
-public record Workout(String title, int durationMinutes, Intensity intensity, List<Exercise> exercises) {
+public record Workout(String title, int durationMinutes, Intensity intensity, List<Exercise> exercises)
+        implements Comparable<Workout> {
     public Workout {
         if (!WorkoutUtils.isValidTitle(title))
             throw new IllegalArgumentException("");
@@ -30,5 +31,22 @@ public record Workout(String title, int durationMinutes, Intensity intensity, Li
             return new Workout(title, durationMinutes, parsed, exercises);
         }
         return null;
+    }
+
+    @Override
+    public int compareTo(Workout other) {
+        if (other == null) {
+            return 1;
+        }
+        if (this.title == null && other.title == null) {
+            return 0;
+        }
+        if (this.title == null) {
+            return -1;
+        }
+        if (other.title == null) {
+            return 1;
+        }
+        return this.title.compareToIgnoreCase(other.title);
     }
 }

@@ -57,6 +57,15 @@ public class GenericRepository<T> {
         return allItems;
     }
 
+    public List<T> sortByIdentity(SortOrder order) {
+        SortOrder effectiveOrder = order == null ? SortOrder.ASCENDING : order;
+        logger.info("Sorting items by identity in " + effectiveOrder + " order");
+        Comparator<T> comparator = Comparator.comparing(
+                identityExtractor::extractIdentity,
+                Comparator.nullsFirst(String::compareToIgnoreCase));
+        return sortWithComparator(comparator, effectiveOrder);
+    }
+
     public T findByIdentity(String identity) {
         if (identity == null || identity.trim().isEmpty()) {
             logger.warning("Try to find item with null or empty identity");
@@ -65,5 +74,17 @@ public class GenericRepository<T> {
 
         T item = items.get(identity);
         return item;
+    }
+
+    protected List<T> sortWithComparator(Comparator<T> comparator, SortOrder order) {
+        Objects.requireNonNull(comparator, "Comparator must not be null");
+        SortOrder effectiveOrder = order == null ? SortOrder.ASCENDING : order;
+        List<T> sortedItems = new ArrayList<>(items.values());
+        Comparator<T> effectiveComparator = effectiveOrder == SortOrder.DESCENDING
+                ? comparator.reversed()
+                : comparator;
+        sortedItems.sort(effectiveComparator);
+        logger.info("Sorted " + sortedItems.size() + " items using custom comparator in " + effectiveOrder + " order");
+        return sortedItems;
     }
 }

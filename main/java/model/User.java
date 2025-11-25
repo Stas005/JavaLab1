@@ -5,7 +5,7 @@ import util.UserUtils;
 
 import java.util.Objects;
 
-public class User {
+public class User implements Comparable<User> {
     protected String firstName;
     protected String lastName;
     protected String email;
@@ -63,7 +63,25 @@ public class User {
         }
         return null;
     }
-    
+    @Override
+    public int compareTo(User other) {
+        if (other == null) {
+            return 1;
+        }
+        String currentEmail = getEmail();
+        String otherEmail = other.getEmail();
+        if (currentEmail == null && otherEmail == null) {
+            return 0;
+        }
+        if (currentEmail == null) {
+            return -1;
+        }
+        if (otherEmail == null) {
+            return 1;
+        }
+        return currentEmail.compareToIgnoreCase(otherEmail);
+    }
+
     @Override
     public  String toString() {
         return "User{" +

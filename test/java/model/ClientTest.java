@@ -8,6 +8,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("Client Tests")
@@ -299,6 +303,24 @@ public class ClientTest {
             Client client2 = new Client("john", "doe", "john.doe@university.edu", level, coach2);
             
             assertNotEquals(client1, client2);
+        }
+    }
+
+    @Nested
+    @DisplayName("Comparable Tests")
+    class ComparableTests {
+
+        @Test
+        @DisplayName("Clients inherit email ordering")
+        void testCompareTo() {
+            Coach coach = new Coach("Jane", "Smith", "jane.smith@example.com", 5);
+            Client clientA = new Client("Alice", "Alpha", "alice@example.com", Level.BEGINNER, coach);
+            Client clientB = new Client("Bob", "Beta", "bob@example.com", Level.ADVANCED, coach);
+
+            List<Client> clients = Arrays.asList(clientB, clientA);
+            Collections.sort(clients);
+
+            assertEquals(List.of(clientA, clientB), clients);
         }
     }
 }

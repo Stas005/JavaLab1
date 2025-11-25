@@ -6,6 +6,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("Exercise Tests")
@@ -253,6 +258,23 @@ public class ExerciseTest {
             assertTrue(result.contains("Squats"));
             assertTrue(result.contains("20"));
             assertTrue(result.contains("5"));
+        }
+    }
+
+    @Nested
+    @DisplayName("Comparable Tests")
+    class ComparableTests {
+
+        @Test
+        @DisplayName("Exercises should be sorted by name ignoring case")
+        void testCompareTo() {
+            Exercise pushUps = new Exercise("Push-ups", 10, 3);
+            Exercise burpees = new Exercise("Burpees", 10, 3);
+
+            List<Exercise> exercises = Arrays.asList(pushUps, burpees);
+            Collections.sort(exercises);
+
+            assertEquals(List.of(burpees, pushUps), exercises);
         }
     }
 }

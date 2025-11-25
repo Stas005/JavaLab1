@@ -398,4 +398,21 @@ public class ProgressTest {
             assertNotEquals(progress1, progress2);
         }
     }
+
+    @Nested
+    @DisplayName("Comparable Tests")
+    class ComparableTests {
+
+        @Test
+        @DisplayName("Progress entries should be ordered by date then BMI")
+        void testCompareTo() {
+            Client client = new Client("Alice", "Alpha", "alice@example.com", Level.BEGINNER, null);
+            Progress first = new Progress(new Date(1000), 70, 20.0, client);
+            Progress second = new Progress(new Date(2000), 70, 19.0, client);
+            Progress sameDateLowerBmi = new Progress(new Date(2000), 70, 18.0, client);
+
+            assertTrue(first.compareTo(second) < 0);
+            assertTrue(second.compareTo(sameDateLowerBmi) > 0);
+        }
+    }
 }

@@ -5,9 +5,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("GenericRepository Tests")
 public class GenericRepositoryTest {
@@ -318,6 +322,157 @@ public class GenericRepositoryTest {
             
             List<Exercise> allExercises = repository.getAll();
             assertEquals(2, allExercises.size());
+        }
+    }
+
+    @Nested
+    @DisplayName("Sort By Identity Tests")
+    class SortByIdentityTests {
+        private GenericRepository<User> repository;
+
+        @BeforeEach
+        void setUp() {
+            repository = new GenericRepository<>(User::getEmail);
+            repository.add(new User("Charlie", "Clark", "charlie@example.com"));
+            repository.add(new User("Alice", "Anderson", "alice@example.com"));
+            repository.add(new User("Bob", "Brown", "bob@example.com"));
+        }
+
+        @Test
+        @DisplayName("Should sort identities ascending")
+        void testSortByIdentityAscending() {
+            List<User> sorted = repository.sortByIdentity(SortOrder.ASCENDING);
+
+            assertEquals(
+                    List.of(
+                            new User("Alice", "Anderson", "alice@example.com"),
+                            new User("Bob", "Brown", "bob@example.com"),
+                            new User("Charlie", "Clark", "charlie@example.com")
+                    ),
+                    sorted
+            );
+        }
+
+        @Test
+        @DisplayName("Should sort identities descending")
+        void testSortByIdentityDescending() {
+            List<User> sorted = repository.sortByIdentity(SortOrder.DESCENDING);
+
+            assertEquals(
+                    List.of(
+                            new User("Charlie", "Clark", "charlie@example.com"),
+                            new User("Bob", "Brown", "bob@example.com"),
+                            new User("Alice", "Anderson", "alice@example.com")
+                    ),
+                    sorted
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("Specific Repository Sort Tests")
+    class SpecificRepositorySortTests {
+
+        @Test
+        @DisplayName("UserRepository should sort by first name")
+        void testUserRepositorySort() {
+            UserRepository repository = new UserRepository();
+            User alice = new User("Alice", "Anderson", "alice@example.com");
+            User bob = new User("Bob", "Brown", "bob@example.com");
+            repository.add(bob);
+            repository.add(alice);
+
+            List<User> sorted = repository.sortByFirstName(SortOrder.ASCENDING);
+
+            assertEquals(List.of(alice, bob), sorted);
+        }
+
+        @Test
+        @DisplayName("CoachRepository should sort by experience descending")
+        void testCoachRepositorySort() {
+            CoachRepository repository = new CoachRepository();
+            Coach junior = new Coach("June", "Junior", "junior@example.com", 3);
+            Coach senior = new Coach("Sam", "Senior", "senior@example.com", 10);
+            repository.add(junior);
+            repository.add(senior);
+
+            List<Coach> sorted = repository.sortByExperience(SortOrder.DESCENDING);
+
+            assertEquals(List.of(senior, junior), sorted);
+        }
+
+        @Test
+        @DisplayName("ClientRepository should sort by level")
+        void testClientRepositorySort() {
+            ClientRepository repository = new ClientRepository();
+            Coach coach = new Coach("C", "Coach", "coach@example.com", 5);
+            Client advanced = new Client("Ann", "Advanced", "advanced@example.com", Level.ADVANCED, coach);
+            Client beginner = new Client("Ben", "Beginner", "beginner@example.com", Level.BEGINNER, coach);
+            repository.add(advanced);
+            repository.add(beginner);
+
+            List<Client> sorted = repository.sortByLevel(SortOrder.ASCENDING);
+
+            assertEquals(List.of(beginner, advanced), sorted);
+        }
+
+        @Test
+        @DisplayName("ExerciseRepository should sort by reps descending")
+        void testExerciseRepositorySort() {
+            ExerciseRepository repository = new ExerciseRepository();
+            Exercise light = Exercise.createExercise("Light", 5, 3);
+            Exercise heavy = Exercise.createExercise("Heavy", 15, 3);
+            repository.add(light);
+            repository.add(heavy);
+
+            List<Exercise> sorted = repository.sortByReps(SortOrder.DESCENDING);
+
+            assertEquals(List.of(heavy, light), sorted);
+        }
+
+        @Test
+        @DisplayName("PlanRepository should sort by client name")
+        void testPlanRepositorySort() {
+            PlanRepository repository = new PlanRepository();
+            Client clientA = new Client("Alice", "Alpha", "alice@example.com", Level.BEGINNER, null);
+            Client clientB = new Client("Bob", "Beta", "bob@example.com", Level.BEGINNER, null);
+            Plan planForBob = new Plan(new ArrayList<>(), new Date(1000), clientB);
+            Plan planForAlice = new Plan(new ArrayList<>(), new Date(2000), clientA);
+            repository.add(planForBob);
+            repository.add(planForAlice);
+
+            List<Plan> sorted = repository.sortByClientName(SortOrder.ASCENDING);
+
+            assertEquals(List.of(planForAlice, planForBob), sorted);
+        }
+
+        @Test
+        @DisplayName("ProgressRepository should sort by BMI ascending")
+        void testProgressRepositorySort() {
+            ProgressRepository repository = new ProgressRepository();
+            Client client = new Client("Alice", "Alpha", "alice@example.com", Level.BEGINNER, null);
+            Progress higherBmi = new Progress(new Date(2000), 70, 25.0, client);
+            Progress lowerBmi = new Progress(new Date(1000), 70, 20.0, client);
+            repository.add(higherBmi);
+            repository.add(lowerBmi);
+
+            List<Progress> sorted = repository.sortByBmi(SortOrder.ASCENDING);
+
+            assertEquals(List.of(lowerBmi, higherBmi), sorted);
+        }
+
+        @Test
+        @DisplayName("WorkoutRepository should sort by intensity")
+        void testWorkoutRepositorySort() {
+            WorkoutRepository repository = new WorkoutRepository();
+            Workout high = new Workout("High", 30, Intensity.HIGH, List.of());
+            Workout low = new Workout("Low", 30, Intensity.LOW, List.of());
+            repository.add(high);
+            repository.add(low);
+
+            List<Workout> sorted = repository.sortByIntensity(SortOrder.ASCENDING);
+
+            assertEquals(List.of(low, high), sorted);
         }
     }
 }

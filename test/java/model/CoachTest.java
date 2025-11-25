@@ -6,6 +6,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("Coach Tests")
@@ -265,6 +270,23 @@ public class CoachTest {
             Coach coach2 = new Coach("jane", "smith", "jane.smith@university.edu", 10);
             
             assertNotEquals(coach1, coach2);
+        }
+    }
+
+    @Nested
+    @DisplayName("Comparable Tests")
+    class ComparableTests {
+
+        @Test
+        @DisplayName("Coaches should follow email ordering")
+        void testCompareTo() {
+            Coach coachA = new Coach("Alice", "Anderson", "a@example.com", 5);
+            Coach coachB = new Coach("Bob", "Brown", "b@example.com", 10);
+
+            List<Coach> coaches = Arrays.asList(coachB, coachA);
+            Collections.sort(coaches);
+
+            assertEquals(List.of(coachA, coachB), coaches);
         }
     }
 }

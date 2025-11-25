@@ -6,6 +6,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("User Tests")
@@ -299,6 +304,34 @@ public class UserTest {
             String notUser = "not a user";
             
             assertNotEquals(user, notUser);
+        }
+    }
+
+    @Nested
+    @DisplayName("Comparable Tests")
+    class ComparableTests {
+
+        @Test
+        @DisplayName("Users should be ordered by email ignoring case")
+        void testCompareTo() {
+            User userA = new User("Alice", "Anderson", "alice@example.com");
+            User userB = new User("Bob", "Brown", "bob@example.com");
+
+            List<User> users = Arrays.asList(userB, userA);
+            Collections.sort(users);
+
+            assertEquals(List.of(userA, userB), users);
+        }
+
+        @Test
+        @DisplayName("Null emails should be handled last")
+        void testCompareToHandlesNullEmail() {
+            User userWithEmail = new User("Alice", "Anderson", "alice@example.com");
+            User userWithoutEmail = new User("No", "Email", null);
+
+            int comparison = userWithEmail.compareTo(userWithoutEmail);
+
+            assertTrue(comparison > 0);
         }
     }
 }

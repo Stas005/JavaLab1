@@ -6,7 +6,7 @@ import util.ProgressUtils;
 import java.util.Date;
 import java.util.Objects;
 
-public class Progress {
+public class Progress implements Comparable<Progress> {
     private Date date;
     private double weight;
     private double bmi;
@@ -65,6 +65,20 @@ public class Progress {
     }
     
     @Override
+    public int compareTo(Progress other) {
+        if (other == null) {
+            return 1;
+        }
+
+        int dateComparison = compareDates(this.date, other.date);
+        if (dateComparison != 0) {
+            return dateComparison;
+        }
+
+        return Double.compare(this.bmi, other.bmi);
+    }
+    
+    @Override
     public String toString() {
         return "Progress{" +
                 "date=" + date +
@@ -90,5 +104,18 @@ public class Progress {
     @Override
     public int hashCode() {
         return Objects.hash(date, weight, bmi, client);
+    }
+
+    private static int compareDates(Date first, Date second) {
+        if (first == null && second == null) {
+            return 0;
+        }
+        if (first == null) {
+            return -1;
+        }
+        if (second == null) {
+            return 1;
+        }
+        return first.compareTo(second);
     }
 }
