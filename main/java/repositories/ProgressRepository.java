@@ -1,8 +1,10 @@
 package repositories;
 
+import model.Client;
 import model.Progress;
 
 import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -46,6 +48,54 @@ public class ProgressRepository extends GenericRepository<Progress> {
 
     private SortOrder defaultOrder(SortOrder order) {
         return order == null ? SortOrder.ASCENDING : order;
+    }
+
+    public List<Progress> findByClient(Client client) {
+        logger.info("Searching progress entries by client: " + (client != null ? client.getFullName() : "null"));
+        List<Progress> results = getAll().stream()
+                .filter(progress -> progress.getClient() != null && progress.getClient().equals(client))
+                .toList();
+        logger.info("Found " + results.size() + " progress entry/entries for client: " + (client != null ? client.getFullName() : "null"));
+        return results;
+    }
+
+    public List<Progress> findByDateRange(Date from, Date to) {
+        logger.info("Searching progress entries by date range: " + from + " - " + to);
+        List<Progress> results = getAll().stream()
+                .filter(progress -> {
+                    Date date = progress.getDate();
+                    if (date == null) return false;
+                    boolean afterFrom = from == null || !date.before(from);
+                    boolean beforeTo = to == null || !date.after(to);
+                    return afterFrom && beforeTo;
+                })
+                .toList();
+        logger.info("Found " + results.size() + " progress entry/entries with date between " + from + " and " + to);
+        return results;
+    }
+
+    public List<Progress> findByWeightRange(double min, double max) {
+        logger.info("Searching progress entries by weight range: " + min + " - " + max + " kg");
+        List<Progress> results = getAll().stream()
+                .filter(progress -> {
+                    double weight = progress.getWeight();
+                    return weight >= min && weight <= max;
+                })
+                .toList();
+        logger.info("Found " + results.size() + " progress entry/entries with weight between " + min + " and " + max + " kg");
+        return results;
+    }
+
+    public List<Progress> findByBmiRange(double min, double max) {
+        logger.info("Searching progress entries by BMI range: " + min + " - " + max);
+        List<Progress> results = getAll().stream()
+                .filter(progress -> {
+                    double bmi = progress.getBmi();
+                    return bmi >= min && bmi <= max;
+                })
+                .toList();
+        logger.info("Found " + results.size() + " progress entry/entries with BMI between " + min + " and " + max);
+        return results;
     }
 }
 

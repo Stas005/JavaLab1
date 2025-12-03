@@ -32,5 +32,39 @@ public class ExerciseRepository extends GenericRepository<Exercise> {
     private SortOrder defaultOrder(SortOrder order) {
         return order == null ? SortOrder.ASCENDING : order;
     }
+
+    public List<Exercise> findByNameContaining(String namePart) {
+        logger.info("Searching exercises by name containing: " + namePart);
+        List<Exercise> results = getAll().stream()
+                .filter(exercise -> exercise.name() != null && 
+                        exercise.name().toLowerCase().contains(namePart.toLowerCase()))
+                .toList();
+        logger.info("Found " + results.size() + " exercise(s) with name containing: " + namePart);
+        return results;
+    }
+
+    public List<Exercise> findByRepsRange(int min, int max) {
+        logger.info("Searching exercises by reps range: " + min + " - " + max);
+        List<Exercise> results = getAll().stream()
+                .filter(exercise -> {
+                    int reps = exercise.reps();
+                    return reps >= min && reps <= max;
+                })
+                .toList();
+        logger.info("Found " + results.size() + " exercise(s) with reps between " + min + " and " + max);
+        return results;
+    }
+
+    public List<Exercise> findBySetsRange(int min, int max) {
+        logger.info("Searching exercises by sets range: " + min + " - " + max);
+        List<Exercise> results = getAll().stream()
+                .filter(exercise -> {
+                    int sets = exercise.sets();
+                    return sets >= min && sets <= max;
+                })
+                .toList();
+        logger.info("Found " + results.size() + " exercise(s) with sets between " + min + " and " + max);
+        return results;
+    }
 }
 

@@ -43,5 +43,43 @@ public class ClientRepository extends GenericRepository<Client> {
     private SortOrder defaultOrder(SortOrder order) {
         return order == null ? SortOrder.ASCENDING : order;
     }
+
+    public List<Client> findByFirstName(String firstName) {
+        logger.info("Searching clients by first name: " + firstName);
+        List<Client> results = getAll().stream()
+                .filter(client -> client.getFirstName() != null && 
+                        client.getFirstName().equalsIgnoreCase(firstName))
+                .toList();
+        logger.info("Found " + results.size() + " client(s) with first name: " + firstName);
+        return results;
+    }
+
+    public List<Client> findByLastName(String lastName) {
+        logger.info("Searching clients by last name: " + lastName);
+        List<Client> results = getAll().stream()
+                .filter(client -> client.getLastName() != null && 
+                        client.getLastName().equalsIgnoreCase(lastName))
+                .toList();
+        logger.info("Found " + results.size() + " client(s) with last name: " + lastName);
+        return results;
+    }
+
+    public List<Client> findByLevel(Level level) {
+        logger.info("Searching clients by level: " + level);
+        List<Client> results = getAll().stream()
+                .filter(client -> client.getLevel() == level)
+                .toList();
+        logger.info("Found " + results.size() + " client(s) with level: " + level);
+        return results;
+    }
+
+    public List<Client> findByCoach(Coach coach) {
+        logger.info("Searching clients by coach: " + (coach != null ? coach.getFullName() : "null"));
+        List<Client> results = getAll().stream()
+                .filter(client -> client.getCoach() != null && client.getCoach().equals(coach))
+                .toList();
+        logger.info("Found " + results.size() + " client(s) with coach: " + (coach != null ? coach.getFullName() : "null"));
+        return results;
+    }
 }
 
