@@ -1,0 +1,81 @@
+[ {
+  "date" : "2025-11-28T19:45:15.904+00:00",
+  "weight" : 64.0,
+  "bmi" : 22.0,
+  "client" : {
+    "firstName" : "Emma",
+    "lastName" : "Miller",
+    "email" : "emma.miller@university.edu",
+    "level" : "INTERMEDIATE",
+    "coach" : {
+      "firstName" : "Charlie",
+      "lastName" : "Garcia",
+      "email" : "charlie.garcia@university.edu",
+      "experienceYears" : 7
+    }
+  }
+}, {
+  "date" : "2025-12-01T19:45:15.904+00:00",
+  "weight" : 61.0,
+  "bmi" : 20.5,
+  "client" : {
+    "firstName" : "Alice",
+    "lastName" : "Brown",
+    "email" : "alice.brown@university.edu",
+    "level" : "INTERMEDIATE",
+    "coach" : {
+      "firstName" : "Jane",
+      "lastName" : "Williams",
+      "email" : "jane.williams@university.edu",
+      "experienceYears" : 4
+    }
+  }
+}, {
+  "date" : "2025-11-29T19:45:15.904+00:00",
+  "weight" : 63.0,
+  "bmi" : 21.5,
+  "client" : {
+    "firstName" : "David",
+    "lastName" : "Garcia",
+    "email" : "david.garcia@university.edu",
+    "level" : "BEGINNER",
+    "coach" : {
+      "firstName" : "Alice",
+      "lastName" : "Jones",
+      "email" : "alice.jones@university.edu",
+      "experienceYears" : 6
+    }
+  }
+}, {
+  "date" : "2025-11-30T19:45:15.904+00:00",
+  "weight" : 62.0,
+  "bmi" : 21.0,
+  "client" : {
+    "firstName" : "Charlie",
+    "lastName" : "Jones",
+    "email" : "charlie.jones@university.edu",
+    "level" : "ADVANCED",
+    "coach" : {
+      "firstName" : "Bob",
+      "lastName" : "Brown",
+      "email" : "bob.brown@university.edu",
+      "experienceYears" : 5
+    }
+  }
+}, {
+  "date" : "2025-12-02T19:45:15.904+00:00",
+  "weight" : 60.0,
+  "bmi" : 20.0,
+  "client" : {
+    "firstName" : "Bob",
+    "lastName" : "Williams",
+    "email" : "bob.williams@university.edu",
+    "level" : "BEGINNER",
+    "coach" : {
+      "firstName" : "John",
+      "lastName" : "Johnson",
+      "email" : "john.johnson@university.edu",
+      "experienceYears" : 3
+    }
+  }
+} ]

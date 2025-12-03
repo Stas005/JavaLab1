@@ -1,10 +1,13 @@
 package model;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import util.UserUtils;
 
 import java.util.Objects;
 
+@JsonIgnoreProperties(value = {"fullName"}, ignoreUnknown = true)
 public class User implements Comparable<User> {
     protected String firstName;
     protected String lastName;
@@ -19,6 +22,7 @@ public class User implements Comparable<User> {
         setEmail(email);
     }
 
+    @JsonIgnore
     public String getFullName() {
         return UserUtils.formarName(firstName, lastName);
     }

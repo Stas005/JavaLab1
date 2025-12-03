@@ -1,0 +1,45 @@
+- firstName: "Emma"
+  lastName: "Miller"
+  email: "emma.miller@university.edu"
+  level: "INTERMEDIATE"
+  coach:
+    firstName: "Charlie"
+    lastName: "Garcia"
+    email: "charlie.garcia@university.edu"
+    experienceYears: 7
+- firstName: "David"
+  lastName: "Garcia"
+  email: "david.garcia@university.edu"
+  level: "BEGINNER"
+  coach:
+    firstName: "Alice"
+    lastName: "Jones"
+    email: "alice.jones@university.edu"
+    experienceYears: 6
+- firstName: "Alice"
+  lastName: "Brown"
+  email: "alice.brown@university.edu"
+  level: "INTERMEDIATE"
+  coach:
+    firstName: "Jane"
+    lastName: "Williams"
+    email: "jane.williams@university.edu"
+    experienceYears: 4
+- firstName: "Bob"
+  lastName: "Williams"
+  email: "bob.williams@university.edu"
+  level: "BEGINNER"
+  coach:
+    firstName: "John"
+    lastName: "Johnson"
+    email: "john.johnson@university.edu"
+    experienceYears: 3
+- firstName: "Charlie"
+  lastName: "Jones"
+  email: "charlie.jones@university.edu"
+  level: "ADVANCED"
+  coach:
+    firstName: "Bob"
+    lastName: "Brown"
+    email: "bob.brown@university.edu"
+    experienceYears: 5

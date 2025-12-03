@@ -1,0 +1,26 @@
+[ {
+  "firstName" : "Alice",
+  "lastName" : "Jones",
+  "email" : "alice.jones@university.edu",
+  "experienceYears" : 6
+}, {
+  "firstName" : "John",
+  "lastName" : "Johnson",
+  "email" : "john.johnson@university.edu",
+  "experienceYears" : 3
+}, {
+  "firstName" : "Jane",
+  "lastName" : "Williams",
+  "email" : "jane.williams@university.edu",
+  "experienceYears" : 4
+}, {
+  "firstName" : "Bob",
+  "lastName" : "Brown",
+  "email" : "bob.brown@university.edu",
+  "experienceYears" : 5
+}, {
+  "firstName" : "Charlie",
+  "lastName" : "Garcia",
+  "email" : "charlie.garcia@university.edu",
+  "experienceYears" : 7
+} ]

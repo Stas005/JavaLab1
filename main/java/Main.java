@@ -1,5 +1,8 @@
 import model.*;
 import repositories.*;
+import service.*;
+import util.TestDataGenerator;
+import exception.DataSerializationException;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -29,6 +32,7 @@ public class Main {
             demonstrateSearchMethods();
             demonstrateTerminalOperations();
             compareStreamPerformance();
+            demonstrateSerialization();
             
             logger.info("Application completed successfully");
             
@@ -432,6 +436,239 @@ public class Main {
         System.out.println("\n" + title + " (" + items.size() + "):");
         for (Object item : items) {
             System.out.println("  - " + item);
+        }
+    }
+    
+    private static void demonstrateSerialization() {
+        
+        try {
+            ConfigLoader configLoader = new ConfigLoader();
+            String jsonPath = configLoader.getJsonFilePath();
+            String yamlPath = configLoader.getYamlFilePath();
+            int testDataCount = configLoader.getTestDataCount();
+            
+            System.out.println("\nConfiguration loaded:");
+            System.out.println("  JSON file path: " + jsonPath);
+            System.out.println("  YAML file path: " + yamlPath);
+            System.out.println("  Test data count: " + testDataCount);
+            
+            System.out.println("\n--- Creating Repositories and Generating Test Data ---");
+            TestDataGenerator generator = new TestDataGenerator(configLoader);
+            
+            UserRepository userRepository = new UserRepository();
+            CoachRepository coachRepository = new CoachRepository();
+            ClientRepository clientRepository = new ClientRepository();
+            ExerciseRepository exerciseRepository = new ExerciseRepository();
+            WorkoutRepository workoutRepository = new WorkoutRepository();
+            PlanRepository planRepository = new PlanRepository();
+            ProgressRepository progressRepository = new ProgressRepository();
+            
+            List<User> users = generator.generateUsers();
+            users.forEach(userRepository::add);
+            System.out.println("Generated " + users.size() + " users");
+            
+            List<Coach> coaches = generator.generateCoaches();
+            coaches.forEach(coachRepository::add);
+            System.out.println("Generated " + coaches.size() + " coaches");
+            
+            List<Exercise> exercises = generator.generateExercises();
+            exercises.forEach(exerciseRepository::add);
+            System.out.println("Generated " + exercises.size() + " exercises");
+            
+            List<Client> clients = generator.generateClients(coaches);
+            clients.forEach(clientRepository::add);
+            System.out.println("Generated " + clients.size() + " clients");
+            
+            List<Workout> workouts = generator.generateWorkouts(exercises);
+            workouts.forEach(workoutRepository::add);
+            System.out.println("Generated " + workouts.size() + " workouts");
+            
+            List<Plan> plans = generator.generatePlans(workouts, clients);
+            plans.forEach(planRepository::add);
+            System.out.println("Generated " + plans.size() + " plans");
+            
+            List<Progress> progressList = generator.generateProgress(clients);
+            progressList.forEach(progressRepository::add);
+            System.out.println("Generated " + progressList.size() + " progress entries");
+            
+            System.out.println("\n--- Serializing to JSON ---");
+            JsonSerializationService jsonService = new JsonSerializationService();
+            
+            jsonService.serializeToFile(userRepository.getAll(), jsonPath.replace(".json", "_users.json"), User.class);
+            jsonService.serializeToFile(coachRepository.getAll(), jsonPath.replace(".json", "_coaches.json"), Coach.class);
+            jsonService.serializeToFile(exerciseRepository.getAll(), jsonPath.replace(".json", "_exercises.json"), Exercise.class);
+            jsonService.serializeToFile(clientRepository.getAll(), jsonPath.replace(".json", "_clients.json"), Client.class);
+            jsonService.serializeToFile(workoutRepository.getAll(), jsonPath.replace(".json", "_workouts.json"), Workout.class);
+            jsonService.serializeToFile(planRepository.getAll(), jsonPath.replace(".json", "_plans.json"), Plan.class);
+            jsonService.serializeToFile(progressRepository.getAll(), jsonPath.replace(".json", "_progress.json"), Progress.class);
+            
+            System.out.println("All repositories serialized to JSON files");
+            
+            System.out.println("\n--- Serializing to YAML ---");
+            YamlSerializationService yamlService = new YamlSerializationService();
+            
+            yamlService.serializeToFile(userRepository.getAll(), yamlPath.replace(".yaml", "_users.yaml"), User.class);
+            yamlService.serializeToFile(coachRepository.getAll(), yamlPath.replace(".yaml", "_coaches.yaml"), Coach.class);
+            yamlService.serializeToFile(exerciseRepository.getAll(), yamlPath.replace(".yaml", "_exercises.yaml"), Exercise.class);
+            yamlService.serializeToFile(clientRepository.getAll(), yamlPath.replace(".yaml", "_clients.yaml"), Client.class);
+            yamlService.serializeToFile(workoutRepository.getAll(), yamlPath.replace(".yaml", "_workouts.yaml"), Workout.class);
+            yamlService.serializeToFile(planRepository.getAll(), yamlPath.replace(".yaml", "_plans.yaml"), Plan.class);
+            yamlService.serializeToFile(progressRepository.getAll(), yamlPath.replace(".yaml", "_progress.yaml"), Progress.class);
+            
+            System.out.println("All repositories serialized to YAML files");
+            
+            System.out.println("\n--- Deserializing from JSON ---");
+            UserRepository userRepositoryFromJson = new UserRepository();
+            CoachRepository coachRepositoryFromJson = new CoachRepository();
+            ExerciseRepository exerciseRepositoryFromJson = new ExerciseRepository();
+            ClientRepository clientRepositoryFromJson = new ClientRepository();
+            WorkoutRepository workoutRepositoryFromJson = new WorkoutRepository();
+            PlanRepository planRepositoryFromJson = new PlanRepository();
+            ProgressRepository progressRepositoryFromJson = new ProgressRepository();
+            
+            List<User> usersFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_users.json"), User.class);
+            usersFromJson.forEach(userRepositoryFromJson::add);
+            System.out.println("Deserialized " + usersFromJson.size() + " users from JSON");
+            
+            List<Coach> coachesFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_coaches.json"), Coach.class);
+            coachesFromJson.forEach(coachRepositoryFromJson::add);
+            System.out.println("Deserialized " + coachesFromJson.size() + " coaches from JSON");
+            
+            List<Exercise> exercisesFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_exercises.json"), Exercise.class);
+            exercisesFromJson.forEach(exerciseRepositoryFromJson::add);
+            System.out.println("Deserialized " + exercisesFromJson.size() + " exercises from JSON");
+            
+            List<Client> clientsFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_clients.json"), Client.class);
+            clientsFromJson.forEach(clientRepositoryFromJson::add);
+            System.out.println("Deserialized " + clientsFromJson.size() + " clients from JSON");
+            
+            List<Workout> workoutsFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_workouts.json"), Workout.class);
+            workoutsFromJson.forEach(workoutRepositoryFromJson::add);
+            System.out.println("Deserialized " + workoutsFromJson.size() + " workouts from JSON");
+            
+            List<Plan> plansFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_plans.json"), Plan.class);
+            plansFromJson.forEach(planRepositoryFromJson::add);
+            System.out.println("Deserialized " + plansFromJson.size() + " plans from JSON");
+            
+            List<Progress> progressFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_progress.json"), Progress.class);
+            progressFromJson.forEach(progressRepositoryFromJson::add);
+            System.out.println("Deserialized " + progressFromJson.size() + " progress entries from JSON");
+            
+            System.out.println("\n--- Deserializing from YAML ---");
+            UserRepository userRepositoryFromYaml = new UserRepository();
+            CoachRepository coachRepositoryFromYaml = new CoachRepository();
+            ExerciseRepository exerciseRepositoryFromYaml = new ExerciseRepository();
+            ClientRepository clientRepositoryFromYaml = new ClientRepository();
+            WorkoutRepository workoutRepositoryFromYaml = new WorkoutRepository();
+            PlanRepository planRepositoryFromYaml = new PlanRepository();
+            ProgressRepository progressRepositoryFromYaml = new ProgressRepository();
+            
+            List<User> usersFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_users.yaml"), User.class);
+            usersFromYaml.forEach(userRepositoryFromYaml::add);
+            System.out.println("Deserialized " + usersFromYaml.size() + " users from YAML");
+            
+            List<Coach> coachesFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_coaches.yaml"), Coach.class);
+            coachesFromYaml.forEach(coachRepositoryFromYaml::add);
+            System.out.println("Deserialized " + coachesFromYaml.size() + " coaches from YAML");
+            
+            List<Exercise> exercisesFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_exercises.yaml"), Exercise.class);
+            exercisesFromYaml.forEach(exerciseRepositoryFromYaml::add);
+            System.out.println("Deserialized " + exercisesFromYaml.size() + " exercises from YAML");
+            
+            List<Client> clientsFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_clients.yaml"), Client.class);
+            clientsFromYaml.forEach(clientRepositoryFromYaml::add);
+            System.out.println("Deserialized " + clientsFromYaml.size() + " clients from YAML");
+            
+            List<Workout> workoutsFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_workouts.yaml"), Workout.class);
+            workoutsFromYaml.forEach(workoutRepositoryFromYaml::add);
+            System.out.println("Deserialized " + workoutsFromYaml.size() + " workouts from YAML");
+            
+            List<Plan> plansFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_plans.yaml"), Plan.class);
+            plansFromYaml.forEach(planRepositoryFromYaml::add);
+            System.out.println("Deserialized " + plansFromYaml.size() + " plans from YAML");
+            
+            List<Progress> progressFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_progress.yaml"), Progress.class);
+            progressFromYaml.forEach(progressRepositoryFromYaml::add);
+            System.out.println("Deserialized " + progressFromYaml.size() + " progress entries from YAML");
+            
+            System.out.println("\n--- Comparing Original and Deserialized Data ---");
+            
+            compareRepositories("Users", userRepository.getAll(), userRepositoryFromJson.getAll(), userRepositoryFromYaml.getAll());
+            compareRepositories("Coaches", coachRepository.getAll(), coachRepositoryFromJson.getAll(), coachRepositoryFromYaml.getAll());
+            compareRepositories("Exercises", exerciseRepository.getAll(), exerciseRepositoryFromJson.getAll(), exerciseRepositoryFromYaml.getAll());
+            compareRepositories("Clients", clientRepository.getAll(), clientRepositoryFromJson.getAll(), clientRepositoryFromYaml.getAll());
+            compareRepositories("Workouts", workoutRepository.getAll(), workoutRepositoryFromJson.getAll(), workoutRepositoryFromYaml.getAll());
+            compareRepositories("Plans", planRepository.getAll(), planRepositoryFromJson.getAll(), planRepositoryFromYaml.getAll());
+            compareRepositories("Progress", progressRepository.getAll(), progressRepositoryFromJson.getAll(), progressRepositoryFromYaml.getAll());
+            
+            System.out.println("\n--- Demonstrating Exception Handling ---");
+            demonstrateExceptionHandling(jsonService, yamlService);
+            
+            
+        } catch (DataSerializationException e) {
+            logger.severe("Serialization error: " + e.getMessage());
+            System.err.println("Serialization error: " + e.getMessage());
+            if (e.getCause() != null) {
+                e.getCause().printStackTrace();
+            }
+        } catch (Exception e) {
+            logger.severe("Unexpected error during serialization demonstration: " + e.getMessage());
+            System.err.println("Unexpected error: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+    
+    private static <T> void compareRepositories(String name, List<T> original, List<T> fromJson, List<T> fromYaml) {
+        System.out.println("\n" + name + ":");
+        System.out.println("  Original count: " + original.size());
+        System.out.println("  From JSON count: " + fromJson.size());
+        System.out.println("  From YAML count: " + fromYaml.size());
+        
+        boolean jsonMatch = original.size() == fromJson.size() && original.equals(fromJson);
+        boolean yamlMatch = original.size() == fromYaml.size() && original.equals(fromYaml);
+        
+        System.out.println("  JSON data matches: " + jsonMatch);
+        System.out.println("  YAML data matches: " + yamlMatch);
+        
+        if (!jsonMatch && original.size() == fromJson.size()) {
+            System.out.println("  Warning: JSON data count matches but content differs");
+        }
+        if (!yamlMatch && original.size() == fromYaml.size()) {
+            System.out.println("  Warning: YAML data count matches but content differs");
+        }
+    }
+    
+    private static void demonstrateExceptionHandling(JsonSerializationService jsonService, YamlSerializationService yamlService) {
+        try {
+            System.out.println("Testing deserialization from non-existent file...");
+            jsonService.deserializeFromFile("nonexistent.json", User.class);
+            System.out.println("ERROR: Should have thrown exception");
+        } catch (DataSerializationException e) {
+            System.out.println("  ✓ Correctly caught DataSerializationException: " + e.getMessage());
+        }
+        
+        try {
+            System.out.println("Testing serialization with null file path...");
+            jsonService.serializeToFile(new ArrayList<>(), null, User.class);
+            System.out.println("ERROR: Should have thrown exception");
+        } catch (DataSerializationException e) {
+            System.out.println("  ✓ Correctly caught DataSerializationException: " + e.getMessage());
+        }
+        
+        try {
+            System.out.println("Testing serialization with null collection...");
+            jsonService.serializeToFile(null, "test.json", User.class);
+            System.out.println("ERROR: Should have thrown exception");
+        } catch (DataSerializationException e) {
+            System.out.println("  ✓ Correctly caught DataSerializationException: " + e.getMessage());
+        }
+        
+        try {
+            System.out.println("Testing YAML deserialization from non-existent file...");
+            yamlService.deserializeFromFile("nonexistent.yaml", User.class);
+            System.out.println("ERROR: Should have thrown exception");
+        } catch (DataSerializationException e) {
+            System.out.println("  ✓ Correctly caught DataSerializationException: " + e.getMessage());
         }
     }
 }
