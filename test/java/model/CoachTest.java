@@ -1,5 +1,6 @@
 package model;
 
+import exception.InvalidDataException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -32,8 +34,8 @@ public class CoachTest {
         }
 
         @Test
-        @DisplayName("Should create coach with parameterized constructor")
-        void testParameterizedConstructor() {
+        @DisplayName("Should create coach with valid data")
+        void testParameterizedConstructorWithValidData() throws InvalidDataException {
             String firstName = "jane";
             String lastName = "smith";
             String email = "jane.smith@university.edu";
@@ -47,6 +49,26 @@ public class CoachTest {
             assertEquals(experienceYears, coach.getExperienceYears());
         }
 
+        @Test
+        @DisplayName("Should throw InvalidDataException for invalid experienceYears")
+        void testConstructorWithInvalidExperienceYears() {
+            assertThrows(InvalidDataException.class, () -> {
+                new Coach("jane", "smith", "jane.smith@university.edu", -1);
+            });
+        }
+
+        @Test
+        @DisplayName("Should throw InvalidDataException with multiple errors")
+        void testConstructorWithMultipleErrors() {
+            try {
+                new Coach("", "", "invalid-email", 100);
+                fail("Should have thrown InvalidDataException");
+            } catch (InvalidDataException e) {
+                Map<String, String> errors = e.getErrors();
+                assertTrue(errors.size() > 1);
+            }
+        }
+
         @ParameterizedTest
         @CsvSource({
             "john, doe, john.doe@university.edu, 3",
@@ -54,7 +76,7 @@ public class CoachTest {
             "  alice  ,  bob  , alice.bob@university.edu, 5"
         })
         @DisplayName("Should create coach with various input formats")
-        void testParameterizedConstructorWithVariousInputs(String firstName, String lastName, String email, int experienceYears) {
+        void testParameterizedConstructorWithVariousInputs(String firstName, String lastName, String email, int experienceYears) throws InvalidDataException {
             Coach coach = new Coach(firstName, lastName, email, experienceYears);
             
             assertNotNull(coach.getFirstName());
@@ -70,7 +92,7 @@ public class CoachTest {
 
         @Test
         @DisplayName("Should set valid experience years")
-        void testSetExperienceYearsValid() {
+        void testSetExperienceYearsValid() throws InvalidDataException {
             Coach coach = new Coach();
             int experienceYears = 10;
             
@@ -80,30 +102,26 @@ public class CoachTest {
         }
 
         @Test
-        @DisplayName("Should not set invalid experience years")
+        @DisplayName("Should throw InvalidDataException for invalid experience years")
         void testSetExperienceYearsInvalid() {
             Coach coach = new Coach();
-            int experienceYears = -1;
-            
-            coach.setExperienceYears(experienceYears);
-            
-            assertEquals(0, coach.getExperienceYears());
+            assertThrows(InvalidDataException.class, () -> {
+                coach.setExperienceYears(-1);
+            });
         }
 
         @Test
-        @DisplayName("Should not set experience years too high")
+        @DisplayName("Should throw InvalidDataException for experience years too high")
         void testSetExperienceYearsTooHigh() {
             Coach coach = new Coach();
-            int experienceYears = 100;
-            
-            coach.setExperienceYears(experienceYears);
-            
-            assertEquals(0, coach.getExperienceYears()); 
+            assertThrows(InvalidDataException.class, () -> {
+                coach.setExperienceYears(100);
+            });
         }
 
         @Test
         @DisplayName("Should handle boundary values correctly")
-        void testSetExperienceYearsBoundaryValues() {
+        void testSetExperienceYearsBoundaryValues() throws InvalidDataException {
             Coach coach = new Coach();
             
             coach.setExperienceYears(0);
@@ -115,17 +133,18 @@ public class CoachTest {
 
         @ParameterizedTest
         @ValueSource(ints = {-1, -10, 51, 100})
-        @DisplayName("Should not set invalid experience years")
+        @DisplayName("Should throw InvalidDataException for invalid experience years")
         void testSetExperienceYearsWithInvalidValues(int invalidExperience) {
             Coach coach = new Coach();
-            coach.setExperienceYears(invalidExperience);
-            assertEquals(0, coach.getExperienceYears());
+            assertThrows(InvalidDataException.class, () -> {
+                coach.setExperienceYears(invalidExperience);
+            });
         }
 
         @ParameterizedTest
         @ValueSource(ints = {0, 1, 25, 50})
         @DisplayName("Should set valid experience years")
-        void testSetExperienceYearsWithValidValues(int validExperience) {
+        void testSetExperienceYearsWithValidValues(int validExperience) throws InvalidDataException {
             Coach coach = new Coach();
             coach.setExperienceYears(validExperience);
             assertEquals(validExperience, coach.getExperienceYears());
@@ -200,7 +219,7 @@ public class CoachTest {
 
         @Test
         @DisplayName("Should return correct toString format")
-        void testToString() {
+        void testToString() throws InvalidDataException {
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 7);
             
             String result = coach.toString();
@@ -232,7 +251,7 @@ public class CoachTest {
 
         @Test
         @DisplayName("Should be equal to identical coach")
-        void testEquals() {
+        void testEquals() throws InvalidDataException {
             Coach coach1 = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             Coach coach2 = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             Coach coach3 = new Coach("john", "smith", "john.smith@university.edu", 5);
@@ -247,7 +266,7 @@ public class CoachTest {
 
         @Test
         @DisplayName("Should have same hash code for equal coaches")
-        void testHashCode() {
+        void testHashCode() throws InvalidDataException {
             Coach coach1 = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             Coach coach2 = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             
@@ -256,7 +275,7 @@ public class CoachTest {
 
         @Test
         @DisplayName("Should not be equal to different type")
-        void testEqualsWithDifferentType() {
+        void testEqualsWithDifferentType() throws InvalidDataException {
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             String notCoach = "not a coach";
             
@@ -265,7 +284,7 @@ public class CoachTest {
 
         @Test
         @DisplayName("Should not be equal to coach with different experience")
-        void testEqualsWithDifferentExperience() {
+        void testEqualsWithDifferentExperience() throws InvalidDataException {
             Coach coach1 = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             Coach coach2 = new Coach("jane", "smith", "jane.smith@university.edu", 10);
             
@@ -279,7 +298,7 @@ public class CoachTest {
 
         @Test
         @DisplayName("Coaches should follow email ordering")
-        void testCompareTo() {
+        void testCompareTo() throws InvalidDataException {
             Coach coachA = new Coach("Alice", "Anderson", "a@example.com", 5);
             Coach coachB = new Coach("Bob", "Brown", "b@example.com", 10);
 

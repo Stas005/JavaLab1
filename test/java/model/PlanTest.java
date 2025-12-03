@@ -1,5 +1,6 @@
 package model;
 
+import exception.InvalidDataException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -7,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 @DisplayName("Plan Tests")
 public class PlanTest {
@@ -27,8 +29,8 @@ public class PlanTest {
         }
 
         @Test
-        @DisplayName("Should create plan with parameterized constructor")
-        void testParameterizedConstructor() {
+        @DisplayName("Should create plan with valid data")
+        void testParameterizedConstructorWithValidData() throws InvalidDataException {
             Date startDate = new Date(System.currentTimeMillis() + 86400000); // Tomorrow
             Client client = new Client("john", "doe", "john.doe@university.edu", 
                                      model.Level.BEGINNER, null);
@@ -42,13 +44,39 @@ public class PlanTest {
         }
 
         @Test
-        @DisplayName("Should create plan with null values")
-        void testConstructorWithNullValues() {
-            Plan plan = new Plan(null, null, null);
-            
-            assertNull(plan.getStartDate());
-            assertNull(plan.getClient());
-            assertNull(plan.getWorkouts());
+        @DisplayName("Should throw InvalidDataException for null startDate")
+        void testConstructorWithNullStartDate() {
+            assertThrows(InvalidDataException.class, () -> {
+                new Plan(new ArrayList<>(), null, new Client("john", "doe", "john.doe@university.edu", Level.BEGINNER, null));
+            });
+        }
+
+        @Test
+        @DisplayName("Should throw InvalidDataException for null client")
+        void testConstructorWithNullClient() {
+            assertThrows(InvalidDataException.class, () -> {
+                new Plan(new ArrayList<>(), new Date(System.currentTimeMillis() + 86400000), null);
+            });
+        }
+
+        @Test
+        @DisplayName("Should throw InvalidDataException for null workouts")
+        void testConstructorWithNullWorkouts() {
+            assertThrows(InvalidDataException.class, () -> {
+                new Plan(null, new Date(System.currentTimeMillis() + 86400000), new Client("john", "doe", "john.doe@university.edu", Level.BEGINNER, null));
+            });
+        }
+
+        @Test
+        @DisplayName("Should throw InvalidDataException with multiple errors")
+        void testConstructorWithMultipleErrors() {
+            try {
+                new Plan(null, null, null);
+                fail("Should have thrown InvalidDataException");
+            } catch (InvalidDataException e) {
+                Map<String, String> errors = e.getErrors();
+                assertTrue(errors.size() >= 2);
+            }
         }
     }
 
@@ -57,8 +85,8 @@ public class PlanTest {
     class SetterTests {
 
         @Test
-        @DisplayName("Should set start date")
-        void testSetStartDate() {
+        @DisplayName("Should set valid start date")
+        void testSetStartDate() throws InvalidDataException {
             Plan plan = new Plan();
             Date startDate = new Date(System.currentTimeMillis() + 86400000); // Tomorrow
             
@@ -68,8 +96,27 @@ public class PlanTest {
         }
 
         @Test
-        @DisplayName("Should set client")
-        void testSetClient() {
+        @DisplayName("Should throw InvalidDataException for null startDate")
+        void testSetNullStartDate() {
+            Plan plan = new Plan();
+            assertThrows(InvalidDataException.class, () -> {
+                plan.setStartDate(null);
+            });
+        }
+
+        @Test
+        @DisplayName("Should throw InvalidDataException for past startDate")
+        void testSetPastStartDate() {
+            Plan plan = new Plan();
+            Date pastDate = new Date(System.currentTimeMillis() - 86400000); // Yesterday
+            assertThrows(InvalidDataException.class, () -> {
+                plan.setStartDate(pastDate);
+            });
+        }
+
+        @Test
+        @DisplayName("Should set valid client")
+        void testSetClient() throws InvalidDataException {
             Plan plan = new Plan();
             Client client = new Client("jane", "smith", "jane.smith@university.edu", 
                                      model.Level.INTERMEDIATE, null);
@@ -80,8 +127,17 @@ public class PlanTest {
         }
 
         @Test
-        @DisplayName("Should set workouts")
-        void testSetWorkouts() {
+        @DisplayName("Should throw InvalidDataException for null client")
+        void testSetNullClient() {
+            Plan plan = new Plan();
+            assertThrows(InvalidDataException.class, () -> {
+                plan.setClient(null);
+            });
+        }
+
+        @Test
+        @DisplayName("Should set valid workouts")
+        void testSetWorkouts() throws InvalidDataException {
             Plan plan = new Plan();
             List<Workout> workouts = new ArrayList<>();
             workouts.add(new Workout("Workout 1", 30, Intensity.LOW, new ArrayList<>()));
@@ -92,17 +148,12 @@ public class PlanTest {
         }
 
         @Test
-        @DisplayName("Should set null values")
-        void testSetNullValues() {
+        @DisplayName("Should throw InvalidDataException for null workouts")
+        void testSetNullWorkouts() {
             Plan plan = new Plan();
-            
-            plan.setStartDate(null);
-            plan.setClient(null);
-            plan.setWorkouts(null);
-            
-            assertNull(plan.getStartDate());
-            assertNull(plan.getClient());
-            assertNull(plan.getWorkouts());
+            assertThrows(InvalidDataException.class, () -> {
+                plan.setWorkouts(null);
+            });
         }
     }
 
@@ -112,7 +163,7 @@ public class PlanTest {
 
         @Test
         @DisplayName("Should return start date")
-        void testGetStartDate() {
+        void testGetStartDate() throws InvalidDataException {
             Plan plan = new Plan();
             Date startDate = new Date(System.currentTimeMillis() + 86400000); // Tomorrow
             plan.setStartDate(startDate);
@@ -122,7 +173,7 @@ public class PlanTest {
 
         @Test
         @DisplayName("Should return client")
-        void testGetClient() {
+        void testGetClient() throws InvalidDataException {
             Plan plan = new Plan();
             Client client = new Client("alice", "bob", "alice.bob@university.edu", 
                                      model.Level.ADVANCED, null);
@@ -133,7 +184,7 @@ public class PlanTest {
 
         @Test
         @DisplayName("Should return workouts")
-        void testGetWorkouts() {
+        void testGetWorkouts() throws InvalidDataException {
             Plan plan = new Plan();
             List<Workout> workouts = new ArrayList<>();
             workouts.add(new Workout("Morning Workout", 45, Intensity.MEDIUM, new ArrayList<>()));
@@ -151,7 +202,7 @@ public class PlanTest {
 
         @Test
         @DisplayName("Should validate start date in future")
-        void testValidateStartDateFuture() {
+        void testValidateStartDateFuture() throws InvalidDataException {
             Plan plan = new Plan();
             Date futureDate = new Date(System.currentTimeMillis() + 86400000); // Tomorrow
             
@@ -161,19 +212,19 @@ public class PlanTest {
         }
 
         @Test
-        @DisplayName("Should reject start date in past")
+        @DisplayName("Should throw InvalidDataException for start date in past")
         void testValidateStartDatePast() {
             Plan plan = new Plan();
             Date pastDate = new Date(System.currentTimeMillis() - 86400000); // Yesterday
             
-            plan.setStartDate(pastDate);
-            
-            assertNull(plan.getStartDate()); // Should be null because past dates are rejected
+            assertThrows(InvalidDataException.class, () -> {
+                plan.setStartDate(pastDate);
+            });
         }
 
         @Test
         @DisplayName("Should handle start date tomorrow")
-        void testValidateStartDateTomorrow() {
+        void testValidateStartDateTomorrow() throws InvalidDataException {
             Plan plan = new Plan();
             Date tomorrow = new Date(System.currentTimeMillis() + 86400000); // Tomorrow
             
@@ -189,7 +240,7 @@ public class PlanTest {
 
         @Test
         @DisplayName("Should return correct toString format")
-        void testToString() {
+        void testToString() throws InvalidDataException {
             Date startDate = new Date(System.currentTimeMillis() + 86400000); // Tomorrow
             Client client = new Client("john", "doe", "john.doe@university.edu", 
                                      model.Level.BEGINNER, null);
@@ -224,7 +275,7 @@ public class PlanTest {
 
         @Test
         @DisplayName("Should be equal to identical plan")
-        void testEquals() {
+        void testEquals() throws InvalidDataException {
             Date startDate = new Date(System.currentTimeMillis() + 86400000); // Tomorrow
             Client client = new Client("john", "doe", "john.doe@university.edu", 
                                      model.Level.BEGINNER, null);
@@ -242,7 +293,7 @@ public class PlanTest {
 
         @Test
         @DisplayName("Should have same hash code for equal plans")
-        void testHashCode() {
+        void testHashCode() throws InvalidDataException {
             Date startDate = new Date(System.currentTimeMillis() + 86400000); // Tomorrow
             Client client = new Client("john", "doe", "john.doe@university.edu", 
                                      model.Level.BEGINNER, null);
@@ -265,7 +316,7 @@ public class PlanTest {
 
         @Test
         @DisplayName("Should not be equal to plan with different start date")
-        void testEqualsWithDifferentStartDate() {
+        void testEqualsWithDifferentStartDate() throws InvalidDataException {
             Client client = new Client("john", "doe", "john.doe@university.edu", 
                                      model.Level.BEGINNER, null);
             List<Workout> workouts = new ArrayList<>();
@@ -278,7 +329,7 @@ public class PlanTest {
 
         @Test
         @DisplayName("Should not be equal to plan with different client")
-        void testEqualsWithDifferentClient() {
+        void testEqualsWithDifferentClient() throws InvalidDataException {
             Date startDate = new Date(System.currentTimeMillis() + 86400000); // Tomorrow
             Client client1 = new Client("john", "doe", "john.doe@university.edu", 
                                       model.Level.BEGINNER, null);
@@ -299,17 +350,17 @@ public class PlanTest {
 
         @Test
         @DisplayName("Plans should be ordered by start date then client name")
-        void testCompareTo() {
+        void testCompareTo() throws InvalidDataException {
             Client clientA = new Client("Alice", "Alpha", "alice@example.com", Level.BEGINNER, null);
             Client clientB = new Client("Bob", "Beta", "bob@example.com", Level.BEGINNER, null);
 
-            Plan planEarlier = new Plan(new ArrayList<>(), new Date(1000), clientB);
-            Plan planLater = new Plan(new ArrayList<>(), new Date(2000), clientA);
+            Plan planEarlier = new Plan(new ArrayList<>(), new Date(System.currentTimeMillis() + 1000), clientB);
+            Plan planLater = new Plan(new ArrayList<>(), new Date(System.currentTimeMillis() + 2000), clientA);
 
             assertTrue(planEarlier.compareTo(planLater) < 0);
 
-            Plan sameDateAlpha = new Plan(new ArrayList<>(), new Date(3000), clientA);
-            Plan sameDateBeta = new Plan(new ArrayList<>(), new Date(3000), clientB);
+            Plan sameDateAlpha = new Plan(new ArrayList<>(), new Date(System.currentTimeMillis() + 3000), clientA);
+            Plan sameDateBeta = new Plan(new ArrayList<>(), new Date(System.currentTimeMillis() + 3000), clientB);
 
             assertTrue(sameDateAlpha.compareTo(sameDateBeta) < 0);
         }

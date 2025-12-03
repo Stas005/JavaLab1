@@ -1,26 +1,51 @@
 package model;
 
 
+import exception.InvalidDataException;
 import util.WorkoutUtils;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.logging.Logger;
 
 public record Workout(String title, int durationMinutes, Intensity intensity, List<Exercise> exercises)
         implements Comparable<Workout> {
+    private static final Logger logger = Logger.getLogger(Workout.class.getName());
+    
     public Workout {
-        if (!WorkoutUtils.isValidTitle(title))
-            throw new IllegalArgumentException("");
-        if (!WorkoutUtils.isValidDuration(durationMinutes))
-            throw new IllegalArgumentException("");
-        if (intensity == null)
-            throw new IllegalArgumentException("");
+        logger.info("Attempting to create Workout with title='" + title + "', durationMinutes=" + durationMinutes + ", intensity=" + intensity);
+        Map<String, String> errors = new HashMap<>();
+        
+        if (!WorkoutUtils.isValidTitle(title)) {
+            errors.put("title", "cannot be empty or invalid (must be 3-50 characters)");
+        }
+        if (!WorkoutUtils.isValidDuration(durationMinutes)) {
+            errors.put("durationMinutes", "must be >= 5 and <= 180");
+        }
+        if (intensity == null) {
+            errors.put("intensity", "cannot be null");
+        }
+
+        if (!errors.isEmpty()) {
+            logger.warning("Validation failed for Workout: " + errors);
+            InvalidDataException exception = new InvalidDataException("Validation failed", errors);
+            throw new RuntimeException(exception);
+        }
 
         exercises = exercises == null ? List.of() : List.copyOf(exercises);
+        logger.info("Successfully created Workout: " + title);
     }
 
     public static Workout createWorkout(String title, int durationMinutes, Intensity intensity, List<Exercise> exercises) {
         if (WorkoutUtils.isValidTitle(title) && WorkoutUtils.isValidDuration(durationMinutes) && intensity != null) {
-            return new Workout(title, durationMinutes, intensity, exercises);
+            try {
+                return new Workout(title, durationMinutes, intensity, exercises);
+            } catch (RuntimeException e) {
+                if (e.getCause() instanceof InvalidDataException) {
+                }
+                return null;
+            }
         }
         return null;
     }
@@ -28,7 +53,13 @@ public record Workout(String title, int durationMinutes, Intensity intensity, Li
     public static Workout createWorkout(String title, int durationMinutes, String intensityString, List<Exercise> exercises) {
         Intensity parsed = WorkoutUtils.parseIntensity(intensityString);
         if (parsed != null && WorkoutUtils.isValidTitle(title) && WorkoutUtils.isValidDuration(durationMinutes)) {
-            return new Workout(title, durationMinutes, parsed, exercises);
+            try {
+                return new Workout(title, durationMinutes, parsed, exercises);
+            } catch (RuntimeException e) {
+                if (e.getCause() instanceof InvalidDataException) {
+                }
+                return null;
+            }
         }
         return null;
     }

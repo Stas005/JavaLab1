@@ -14,25 +14,27 @@ public class GenericRepository<T> {
         logger.info("GenericRepository initialized with IdentityExtractor");
     }
 
-    public void add(T item) {
+    public void add(T item) throws exception.InvalidDataException {
+        logger.info("Attempting to add item to repository: " + (item != null ? item.getClass().getSimpleName() : "null"));
+        
         if (item == null) {
             logger.warning("Try to add null item to repository");
-            return;
+            throw new exception.InvalidDataException("Item cannot be null");
         }
 
         String identity = identityExtractor.extractIdentity(item);
         if (identity == null || identity.trim().isEmpty()) {
             logger.warning("Try to add item with null or empty identity");
-            return;
+            throw new exception.InvalidDataException("Item identity cannot be null or empty");
         }
 
         if (items.containsKey(identity)) {
             logger.warning("Duplicate: Item with identity " + identity + "  exists. Duplicate not added.");
-            return;
+            throw new exception.InvalidDataException("Item with identity '" + identity + "' already exists");
         }
 
         items.put(identity, item);
-        logger.info("Added item with identity: " + identity);
+        logger.info("Successfully added item with identity: " + identity);
     }
 
     public boolean delete(String identity) {

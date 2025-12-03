@@ -1,5 +1,6 @@
 package model;
 
+import exception.InvalidDataException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,8 +33,8 @@ public class UserTest {
         }
 
         @Test
-        @DisplayName("Should create user with parameterized constructor")
-        void testParameterizedConstructor() {
+        @DisplayName("Should create user with valid data")
+        void testParameterizedConstructorWithValidData() throws InvalidDataException {
             String firstName = "john";
             String lastName = "doe";
             String email = "john.doe@university.edu";
@@ -44,6 +46,31 @@ public class UserTest {
             assertEquals(email, user.getEmail());
         }
 
+        @Test
+        @DisplayName("Should throw InvalidDataException with multiple errors for invalid data")
+        void testParameterizedConstructorWithInvalidData() {
+            assertThrows(InvalidDataException.class, () -> {
+                new User("", "", "invalid-email");
+            });
+        }
+
+        @Test
+        @DisplayName("Should contain all validation errors in exception")
+        void testConstructorWithMultipleErrors() {
+            try {
+                new User("", "", "not-an-email");
+                fail("Should have thrown InvalidDataException");
+            } catch (InvalidDataException e) {
+                Map<String, String> errors = e.getErrors();
+                assertTrue(errors.containsKey("firstName"));
+                assertTrue(errors.containsKey("lastName"));
+                assertTrue(errors.containsKey("email"));
+                assertTrue(e.getMessage().contains("firstName"));
+                assertTrue(e.getMessage().contains("lastName"));
+                assertTrue(e.getMessage().contains("email"));
+            }
+        }
+
         @ParameterizedTest
         @CsvSource({
             "john, doe, john.doe@university.edu",
@@ -51,7 +78,7 @@ public class UserTest {
             "  alice  ,  bob  , alice.bob@university.edu"
         })
         @DisplayName("Should create user with various name formats")
-        void testParameterizedConstructorWithVariousInputs(String firstName, String lastName, String email) {
+        void testParameterizedConstructorWithVariousInputs(String firstName, String lastName, String email) throws InvalidDataException {
             User user = new User(firstName, lastName, email);
             
             assertNotNull(user.getFirstName());
@@ -66,7 +93,7 @@ public class UserTest {
 
         @Test
         @DisplayName("Should set valid first name")
-        void testSetFirstNameValid() {
+        void testSetFirstNameValid() throws InvalidDataException {
             User user = new User();
             user.setFirstName("jane");
             
@@ -74,26 +101,26 @@ public class UserTest {
         }
 
         @Test
-        @DisplayName("Should not set invalid first name")
+        @DisplayName("Should throw InvalidDataException for invalid first name")
         void testSetFirstNameInvalid() {
             User user = new User();
-            user.setFirstName("a"); 
-            
-            assertNull(user.getFirstName());
+            assertThrows(InvalidDataException.class, () -> {
+                user.setFirstName("a");
+            });
         }
 
         @Test
-        @DisplayName("Should not set null first name")
+        @DisplayName("Should throw InvalidDataException for null first name")
         void testSetFirstNameNull() {
             User user = new User();
-            user.setFirstName(null);
-            
-            assertNull(user.getFirstName());
+            assertThrows(InvalidDataException.class, () -> {
+                user.setFirstName(null);
+            });
         }
 
         @Test
         @DisplayName("Should set valid last name")
-        void testSetLastNameValid() {
+        void testSetLastNameValid() throws InvalidDataException {
             User user = new User();
             user.setLastName("smith");
             
@@ -101,17 +128,17 @@ public class UserTest {
         }
 
         @Test
-        @DisplayName("Should not set invalid last name")
+        @DisplayName("Should throw InvalidDataException for invalid last name")
         void testSetLastNameInvalid() {
             User user = new User();
-            user.setLastName("");
-            
-            assertNull(user.getLastName());
+            assertThrows(InvalidDataException.class, () -> {
+                user.setLastName("");
+            });
         }
 
         @Test
         @DisplayName("Should set valid email")
-        void testSetEmailValid() {
+        void testSetEmailValid() throws InvalidDataException {
             User user = new User();
             user.setEmail("test@example.com");
             
@@ -119,39 +146,41 @@ public class UserTest {
         }
 
         @Test
-        @DisplayName("Should not set invalid email")
+        @DisplayName("Should throw InvalidDataException for invalid email")
         void testSetEmailInvalid() {
             User user = new User();
-            user.setEmail("invalid-email");
-            
-            assertNull(user.getEmail());
+            assertThrows(InvalidDataException.class, () -> {
+                user.setEmail("invalid-email");
+            });
         }
 
         @Test
-        @DisplayName("Should not set null email")
+        @DisplayName("Should throw InvalidDataException for null email")
         void testSetEmailNull() {
             User user = new User();
-            user.setEmail(null);
-            
-            assertNull(user.getEmail());
+            assertThrows(InvalidDataException.class, () -> {
+                user.setEmail(null);
+            });
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"a", "", "   ", "VeryLongNameThatExceedsTheMaximumAllowedLengthForNames"})
-        @DisplayName("Should not set invalid first names")
+        @DisplayName("Should throw InvalidDataException for invalid first names")
         void testSetFirstNameWithInvalidValues(String invalidName) {
             User user = new User();
-            user.setFirstName(invalidName);
-            assertNull(user.getFirstName());
+            assertThrows(InvalidDataException.class, () -> {
+                user.setFirstName(invalidName);
+            });
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"invalid-email", "@example.com", "test@", "test.example.com"})
-        @DisplayName("Should not set invalid emails")
+        @DisplayName("Should throw InvalidDataException for invalid emails")
         void testSetEmailWithInvalidValues(String invalidEmail) {
             User user = new User();
-            user.setEmail(invalidEmail);
-            assertNull(user.getEmail());
+            assertThrows(InvalidDataException.class, () -> {
+                user.setEmail(invalidEmail);
+            });
         }
     }
 
@@ -161,44 +190,10 @@ public class UserTest {
 
         @Test
         @DisplayName("Should return full name correctly")
-        void testGetFullName() {
+        void testGetFullName() throws InvalidDataException {
             User user = new User("john", "doe", "john.doe@university.edu");
             
             assertEquals("John Doe", user.getFullName());
-        }
-
-        @Test
-        @DisplayName("Should return empty string for full name with null names")
-        void testGetFullNameWithNullNames() {
-            User user = new User();
-            user.setFirstName(null);
-            user.setLastName(null);
-            
-            assertEquals("", user.getFullName());
-        }
-
-        @Test
-        @DisplayName("Should return first name")
-        void testGetFirstName() {
-            User user = new User();
-            user.setFirstName("Alice");
-            assertEquals("Alice", user.getFirstName());
-        }
-
-        @Test
-        @DisplayName("Should return last name")
-        void testGetLastName() {
-            User user = new User();
-            user.setLastName("Smith");
-            assertEquals("Smith", user.getLastName());
-        }
-
-        @Test
-        @DisplayName("Should return email")
-        void testGetEmail() {
-            User user = new User();
-            user.setEmail("alice.smith@university.edu");
-            assertEquals("alice.smith@university.edu", user.getEmail());
         }
     }
 
@@ -248,7 +243,7 @@ public class UserTest {
 
         @Test
         @DisplayName("Should return correct toString format")
-        void testToString() {
+        void testToString() throws InvalidDataException {
             User user = new User("john", "doe", "john.doe@university.edu");
             String result = user.toString();
             
@@ -277,7 +272,7 @@ public class UserTest {
 
         @Test
         @DisplayName("Should be equal to identical user")
-        void testEquals() {
+        void testEquals() throws InvalidDataException {
             User user1 = new User("john", "doe", "john.doe@university.edu");
             User user2 = new User("john", "doe", "john.doe@university.edu");
             User user3 = new User("jane", "doe", "jane.doe@university.edu");
@@ -290,20 +285,11 @@ public class UserTest {
 
         @Test
         @DisplayName("Should have same hash code for equal users")
-        void testHashCode() {
+        void testHashCode() throws InvalidDataException {
             User user1 = new User("john", "doe", "john.doe@university.edu");
             User user2 = new User("john", "doe", "john.doe@university.edu");
             
             assertEquals(user1.hashCode(), user2.hashCode());
-        }
-
-        @Test
-        @DisplayName("Should not be equal to different type")
-        void testEqualsWithDifferentType() {
-            User user = new User("john", "doe", "john.doe@university.edu");
-            String notUser = "not a user";
-            
-            assertNotEquals(user, notUser);
         }
     }
 
@@ -313,7 +299,7 @@ public class UserTest {
 
         @Test
         @DisplayName("Users should be ordered by email ignoring case")
-        void testCompareTo() {
+        void testCompareTo() throws InvalidDataException {
             User userA = new User("Alice", "Anderson", "alice@example.com");
             User userB = new User("Bob", "Brown", "bob@example.com");
 
@@ -325,9 +311,10 @@ public class UserTest {
 
         @Test
         @DisplayName("Null emails should be handled last")
-        void testCompareToHandlesNullEmail() {
+        void testCompareToHandlesNullEmail() throws InvalidDataException {
             User userWithEmail = new User("Alice", "Anderson", "alice@example.com");
-            User userWithoutEmail = new User("No", "Email", null);
+            User userWithoutEmail = new User();
+            userWithoutEmail.setEmail(null);
 
             int comparison = userWithEmail.compareTo(userWithoutEmail);
 

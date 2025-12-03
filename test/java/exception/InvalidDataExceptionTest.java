@@ -7,6 +7,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @DisplayName("InvalidDataException Tests")
 public class InvalidDataExceptionTest {
 
@@ -64,6 +67,51 @@ public class InvalidDataExceptionTest {
             assertNull(exception.getFieldName());
             assertNull(exception.getInvalidValue());
         }
+
+        @Test
+        @DisplayName("Should create exception with multiple errors map")
+        void testConstructorWithErrorsMap() {
+            Map<String, String> errors = new HashMap<>();
+            errors.put("name", "cannot be empty");
+            errors.put("age", "must be > 0");
+            errors.put("email", "must be a valid email");
+            
+            InvalidDataException exception = new InvalidDataException(errors);
+            
+            assertTrue(exception.hasErrors());
+            assertEquals(3, exception.getErrors().size());
+            assertEquals("cannot be empty", exception.getErrors().get("name"));
+            assertEquals("must be > 0", exception.getErrors().get("age"));
+            assertEquals("must be a valid email", exception.getErrors().get("email"));
+            assertTrue(exception.getMessage().contains("name: cannot be empty"));
+            assertTrue(exception.getMessage().contains("age: must be > 0"));
+            assertTrue(exception.getMessage().contains("email: must be a valid email"));
+        }
+
+        @Test
+        @DisplayName("Should create exception with message and errors map")
+        void testConstructorWithMessageAndErrorsMap() {
+            Map<String, String> errors = new HashMap<>();
+            errors.put("field1", "error1");
+            errors.put("field2", "error2");
+            String message = "Validation failed";
+            
+            InvalidDataException exception = new InvalidDataException(message, errors);
+            
+            assertEquals(message, exception.getMessage());
+            assertTrue(exception.hasErrors());
+            assertEquals(2, exception.getErrors().size());
+        }
+
+        @Test
+        @DisplayName("Should handle empty errors map")
+        void testConstructorWithEmptyErrorsMap() {
+            Map<String, String> errors = new HashMap<>();
+            InvalidDataException exception = new InvalidDataException(errors);
+            
+            assertFalse(exception.hasErrors());
+            assertTrue(exception.getMessage().contains("Validation failed"));
+        }
     }
 
     @Nested
@@ -98,6 +146,53 @@ public class InvalidDataExceptionTest {
         void testGetInvalidValueWhenNull() {
             InvalidDataException exception = new InvalidDataException("Error");
             assertNull(exception.getInvalidValue());
+        }
+    }
+
+    @Nested
+    @DisplayName("Multiple Errors Tests")
+    class MultipleErrorsTests {
+
+        @Test
+        @DisplayName("Should add error using addError method")
+        void testAddError() {
+            InvalidDataException exception = new InvalidDataException("Initial error");
+            exception.addError("field1", "error1");
+            exception.addError("field2", "error2");
+            
+            assertTrue(exception.hasErrors());
+            assertEquals(2, exception.getErrors().size());
+            assertEquals("error1", exception.getErrors().get("field1"));
+            assertEquals("error2", exception.getErrors().get("field2"));
+        }
+
+        @Test
+        @DisplayName("Should format multiple errors correctly in toString")
+        void testToStringWithMultipleErrors() {
+            Map<String, String> errors = new HashMap<>();
+            errors.put("name", "cannot be empty");
+            errors.put("age", "must be > 0");
+            
+            InvalidDataException exception = new InvalidDataException(errors);
+            String result = exception.toString();
+            
+            assertTrue(result.contains("name: cannot be empty"));
+            assertTrue(result.contains("age: must be > 0"));
+            assertTrue(result.contains("; ") || result.contains("name") && result.contains("age"));
+        }
+
+        @Test
+        @DisplayName("Should return immutable copy of errors")
+        void testGetErrorsReturnsImmutableCopy() {
+            Map<String, String> originalErrors = new HashMap<>();
+            originalErrors.put("field1", "error1");
+            InvalidDataException exception = new InvalidDataException(originalErrors);
+            
+            Map<String, String> retrievedErrors = exception.getErrors();
+            retrievedErrors.put("field2", "error2");
+            
+            assertEquals(1, exception.getErrors().size());
+            assertFalse(exception.getErrors().containsKey("field2"));
         }
     }
 
@@ -160,6 +255,22 @@ public class InvalidDataExceptionTest {
             assertTrue(result.contains(message));
             assertTrue(result.contains("Field: " + fieldName));
             assertTrue(result.contains("Invalid Value: '" + invalidValue + "'"));
+        }
+
+        @Test
+        @DisplayName("Should format multiple errors in toString when errors map is used")
+        void testToStringWithErrorsMap() {
+            Map<String, String> errors = new HashMap<>();
+            errors.put("firstName", "cannot be empty");
+            errors.put("lastName", "cannot be empty");
+            errors.put("email", "must be a valid email");
+            
+            InvalidDataException exception = new InvalidDataException(errors);
+            String result = exception.toString();
+            
+            assertTrue(result.contains("firstName: cannot be empty"));
+            assertTrue(result.contains("lastName: cannot be empty"));
+            assertTrue(result.contains("email: must be a valid email"));
         }
     }
 }

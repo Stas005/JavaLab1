@@ -1,6 +1,7 @@
 package model;
 
 
+import exception.InvalidDataException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,8 +36,8 @@ public class ClientTest {
         }
 
         @Test
-        @DisplayName("Should create client with parameterized constructor")
-        void testParameterizedConstructor() {
+        @DisplayName("Should create client with valid data")
+        void testParameterizedConstructorWithValidData() throws InvalidDataException {
             String firstName = "john";
             String lastName = "doe";
             String email = "john.doe@university.edu";
@@ -51,10 +53,30 @@ public class ClientTest {
             assertEquals(coach, client.getCoach());
         }
 
+        @Test
+        @DisplayName("Should throw InvalidDataException for null level")
+        void testConstructorWithNullLevel() {
+            assertThrows(InvalidDataException.class, () -> {
+                new Client("john", "doe", "john.doe@university.edu", null, null);
+            });
+        }
+
+        @Test
+        @DisplayName("Should throw InvalidDataException with multiple errors")
+        void testConstructorWithMultipleErrors() {
+            try {
+                new Client("", "", "invalid-email", null, null);
+                fail("Should have thrown InvalidDataException");
+            } catch (InvalidDataException e) {
+                Map<String, String> errors = e.getErrors();
+                assertTrue(errors.containsKey("firstName") || errors.containsKey("lastName") || errors.containsKey("email") || errors.containsKey("level"));
+            }
+        }
+
         @ParameterizedTest
         @EnumSource(Level.class)
         @DisplayName("Should create client with different levels")
-        void testConstructorWithDifferentLevels(Level level) {
+        void testConstructorWithDifferentLevels(Level level) throws InvalidDataException {
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             Client client = new Client("john", "doe", "john.doe@university.edu", level, coach);
             
@@ -67,8 +89,8 @@ public class ClientTest {
     class SetterTests {
 
         @Test
-        @DisplayName("Should set level")
-        void testSetLevel() {
+        @DisplayName("Should set valid level")
+        void testSetLevel() throws InvalidDataException {
             Client client = new Client();
             Level level = Level.INTERMEDIATE;
             
@@ -78,23 +100,23 @@ public class ClientTest {
         }
 
         @Test
+        @DisplayName("Should throw InvalidDataException for null level")
+        void testSetNullLevel() {
+            Client client = new Client();
+            assertThrows(InvalidDataException.class, () -> {
+                client.setLevel(null);
+            });
+        }
+
+        @Test
         @DisplayName("Should set coach")
-        void testSetCoach() {
+        void testSetCoach() throws InvalidDataException {
             Client client = new Client();
             Coach coach = new Coach("alice", "bob", "alice.bob@university.edu", 3);
             
             client.setCoach(coach);
             
             assertEquals(coach, client.getCoach());
-        }
-
-        @Test
-        @DisplayName("Should set null level")
-        void testSetNullLevel() {
-            Client client = new Client();
-            client.setLevel(null);
-            
-            assertNull(client.getLevel());
         }
 
         @Test
@@ -113,7 +135,7 @@ public class ClientTest {
 
         @Test
         @DisplayName("Should create client with level object")
-        void testCreateClientWithLevelObject() {
+        void testCreateClientWithLevelObject() throws InvalidDataException {
             Level level = Level.ADVANCED;
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 10);
             
@@ -129,7 +151,7 @@ public class ClientTest {
 
         @Test
         @DisplayName("Should create client with level string")
-        void testCreateClientWithLevelString() {
+        void testCreateClientWithLevelString() throws InvalidDataException {
             String levelString = "beginner";
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             
@@ -145,7 +167,7 @@ public class ClientTest {
 
         @Test
         @DisplayName("Should return null for invalid level string")
-        void testCreateClientWithInvalidLevelString() {
+        void testCreateClientWithInvalidLevelString() throws InvalidDataException {
             String levelString = "invalid";
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             
@@ -156,7 +178,7 @@ public class ClientTest {
 
         @Test
         @DisplayName("Should return null for invalid names")
-        void testCreateClientWithInvalidNames() {
+        void testCreateClientWithInvalidNames() throws InvalidDataException {
             Level level = Level.BEGINNER;
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             
@@ -167,7 +189,7 @@ public class ClientTest {
 
         @Test
         @DisplayName("Should return null for null level")
-        void testCreateClientWithNullLevel() {
+        void testCreateClientWithNullLevel() throws InvalidDataException {
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             
             Client client = Client.createClient("john", "doe", (Level) null, coach);
@@ -185,7 +207,7 @@ public class ClientTest {
             "adv, ADVANCED"
         })
         @DisplayName("Should create client with various level string formats")
-        void testCreateClientWithVariousLevelStrings(String levelString, Level expectedLevel) {
+        void testCreateClientWithVariousLevelStrings(String levelString, Level expectedLevel) throws InvalidDataException {
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             Client client = Client.createClient("john", "doe", levelString, coach);
             
@@ -200,7 +222,7 @@ public class ClientTest {
 
         @Test
         @DisplayName("Should return correct toString format")
-        void testToString() {
+        void testToString() throws InvalidDataException {
             Level level = Level.INTERMEDIATE;
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 7);
             Client client = new Client("john", "doe", "john.doe@university.edu", level, coach);
@@ -217,24 +239,13 @@ public class ClientTest {
 
         @Test
         @DisplayName("Should handle null coach in toString")
-        void testToStringWithNullCoach() {
+        void testToStringWithNullCoach() throws InvalidDataException {
             Level level = Level.BEGINNER;
             Client client = new Client("john", "doe", "john.doe@university.edu", level, null);
             
             String result = client.toString();
             
             assertTrue(result.contains("coach=No Coach"));
-        }
-
-        @Test
-        @DisplayName("Should handle null level in toString")
-        void testToStringWithNullLevel() {
-            Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 5);
-            Client client = new Client("john", "doe", "john.doe@university.edu", null, coach);
-            
-            String result = client.toString();
-            
-            assertTrue(result.contains("level='null'"));
         }
     }
 
@@ -244,7 +255,7 @@ public class ClientTest {
 
         @Test
         @DisplayName("Should be equal to identical client")
-        void testEquals() {
+        void testEquals() throws InvalidDataException {
             Level level1 = Level.BEGINNER;
             Level level2 = Level.BEGINNER;
             Coach coach1 = new Coach("jane", "smith", "jane.smith@university.edu", 5);
@@ -262,7 +273,7 @@ public class ClientTest {
 
         @Test
         @DisplayName("Should have same hash code for equal clients")
-        void testHashCode() {
+        void testHashCode() throws InvalidDataException {
             Level level = Level.ADVANCED;
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 10);
             
@@ -274,7 +285,7 @@ public class ClientTest {
 
         @Test
         @DisplayName("Should not be equal to different type")
-        void testEqualsWithDifferentType() {
+        void testEqualsWithDifferentType() throws InvalidDataException {
             Level level = Level.BEGINNER;
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             Client client = new Client("john", "doe", "john.doe@university.edu", level, coach);
@@ -285,7 +296,7 @@ public class ClientTest {
 
         @Test
         @DisplayName("Should not be equal to client with different level")
-        void testEqualsWithDifferentLevel() {
+        void testEqualsWithDifferentLevel() throws InvalidDataException {
             Coach coach = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             Client client1 = new Client("john", "doe", "john.doe@university.edu", Level.BEGINNER, coach);
             Client client2 = new Client("john", "doe", "john.doe@university.edu", Level.ADVANCED, coach);
@@ -295,7 +306,7 @@ public class ClientTest {
 
         @Test
         @DisplayName("Should not be equal to client with different coach")
-        void testEqualsWithDifferentCoach() {
+        void testEqualsWithDifferentCoach() throws InvalidDataException {
             Level level = Level.BEGINNER;
             Coach coach1 = new Coach("jane", "smith", "jane.smith@university.edu", 5);
             Coach coach2 = new Coach("alice", "bob", "alice.bob@university.edu", 3);
@@ -312,7 +323,7 @@ public class ClientTest {
 
         @Test
         @DisplayName("Clients inherit email ordering")
-        void testCompareTo() {
+        void testCompareTo() throws InvalidDataException {
             Coach coach = new Coach("Jane", "Smith", "jane.smith@example.com", 5);
             Client clientA = new Client("Alice", "Alpha", "alice@example.com", Level.BEGINNER, coach);
             Client clientB = new Client("Bob", "Beta", "bob@example.com", Level.ADVANCED, coach);

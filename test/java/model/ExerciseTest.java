@@ -1,5 +1,6 @@
 package model;
 
+import exception.InvalidDataException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,35 +33,60 @@ public class ExerciseTest {
         }
 
         @Test
-        @DisplayName("Should throw exception for invalid name")
+        @DisplayName("Should throw RuntimeException wrapping InvalidDataException for invalid name")
         void testExerciseWithInvalidName() {
-            assertThrows(IllegalArgumentException.class, () -> {
+            RuntimeException exception = assertThrows(RuntimeException.class, () -> {
                 new Exercise("", 10, 3);
             });
+            assertTrue(exception.getCause() instanceof InvalidDataException);
+            InvalidDataException ide = (InvalidDataException) exception.getCause();
+            assertTrue(ide.getErrors().containsKey("name"));
         }
 
         @Test
-        @DisplayName("Should throw exception for null name")
+        @DisplayName("Should throw RuntimeException wrapping InvalidDataException for null name")
         void testExerciseWithNullName() {
-            assertThrows(IllegalArgumentException.class, () -> {
+            RuntimeException exception = assertThrows(RuntimeException.class, () -> {
                 new Exercise(null, 10, 3); 
             });
+            assertTrue(exception.getCause() instanceof InvalidDataException);
         }
 
         @Test
-        @DisplayName("Should throw exception for invalid reps")
+        @DisplayName("Should throw RuntimeException wrapping InvalidDataException for invalid reps")
         void testExerciseWithInvalidReps() {
-            assertThrows(IllegalArgumentException.class, () -> {
+            RuntimeException exception = assertThrows(RuntimeException.class, () -> {
                 new Exercise("Push-ups", 0, 3); 
             });
+            assertTrue(exception.getCause() instanceof InvalidDataException);
+            InvalidDataException ide = (InvalidDataException) exception.getCause();
+            assertTrue(ide.getErrors().containsKey("reps"));
         }
 
         @Test
-        @DisplayName("Should throw exception for invalid sets")
+        @DisplayName("Should throw RuntimeException wrapping InvalidDataException for invalid sets")
         void testExerciseWithInvalidSets() {
-            assertThrows(IllegalArgumentException.class, () -> {
+            RuntimeException exception = assertThrows(RuntimeException.class, () -> {
                 new Exercise("Push-ups", 10, 0); 
             });
+            assertTrue(exception.getCause() instanceof InvalidDataException);
+            InvalidDataException ide = (InvalidDataException) exception.getCause();
+            assertTrue(ide.getErrors().containsKey("sets"));
+        }
+
+        @Test
+        @DisplayName("Should throw RuntimeException with multiple errors for invalid data")
+        void testExerciseWithMultipleInvalidFields() {
+            RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+                new Exercise("", -1, 0);
+            });
+            assertTrue(exception.getCause() instanceof InvalidDataException);
+            InvalidDataException ide = (InvalidDataException) exception.getCause();
+            Map<String, String> errors = ide.getErrors();
+            assertTrue(errors.containsKey("name"));
+            assertTrue(errors.containsKey("reps"));
+            assertTrue(errors.containsKey("sets"));
+            assertEquals(3, errors.size());
         }
 
         @ParameterizedTest
@@ -80,29 +107,32 @@ public class ExerciseTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"", "   ", "VeryLongExerciseNameThatExceedsTheMaximumAllowedLengthForExerciseNamesAndStillContinuesToBeVeryLongIndeed"})
-        @DisplayName("Should throw exception for invalid names")
+        @DisplayName("Should throw RuntimeException wrapping InvalidDataException for invalid names")
         void testExerciseWithInvalidNames(String invalidName) {
-            assertThrows(IllegalArgumentException.class, () -> {
+            RuntimeException exception = assertThrows(RuntimeException.class, () -> {
                 new Exercise(invalidName, 10, 3);
             });
+            assertTrue(exception.getCause() instanceof InvalidDataException);
         }
 
         @ParameterizedTest
         @ValueSource(ints = {0, -1, 101, 1000})
-        @DisplayName("Should throw exception for invalid reps")
+        @DisplayName("Should throw RuntimeException wrapping InvalidDataException for invalid reps")
         void testExerciseWithInvalidReps(int invalidReps) {
-            assertThrows(IllegalArgumentException.class, () -> {
+            RuntimeException exception = assertThrows(RuntimeException.class, () -> {
                 new Exercise("Push-ups", invalidReps, 3);
             });
+            assertTrue(exception.getCause() instanceof InvalidDataException);
         }
 
         @ParameterizedTest
         @ValueSource(ints = {0, -1, 11, 100})
-        @DisplayName("Should throw exception for invalid sets")
+        @DisplayName("Should throw RuntimeException wrapping InvalidDataException for invalid sets")
         void testExerciseWithInvalidSets(int invalidSets) {
-            assertThrows(IllegalArgumentException.class, () -> {
+            RuntimeException exception = assertThrows(RuntimeException.class, () -> {
                 new Exercise("Push-ups", 10, invalidSets);
             });
+            assertTrue(exception.getCause() instanceof InvalidDataException);
         }
     }
 

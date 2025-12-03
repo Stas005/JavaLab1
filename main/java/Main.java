@@ -3,6 +3,7 @@ import repositories.*;
 import service.*;
 import util.TestDataGenerator;
 import exception.DataSerializationException;
+import exception.InvalidDataException;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -28,6 +29,7 @@ public class Main {
         logger.info("Generic Repository Demonstration");
         
         try {
+            demonstrateValidation();
             demonstrateGenericRepository();
             demonstrateSearchMethods();
             demonstrateTerminalOperations();
@@ -42,6 +44,147 @@ public class Main {
         }
     }
     
+    private static void demonstrateValidation() {
+        System.out.println("\n=== VALIDATION DEMONSTRATION ===\n");
+        
+        UserRepository userRepository = new UserRepository();
+        CoachRepository coachRepository = new CoachRepository();
+        ClientRepository clientRepository = new ClientRepository();
+        ExerciseRepository exerciseRepository = new ExerciseRepository();
+        WorkoutRepository workoutRepository = new WorkoutRepository();
+        PlanRepository planRepository = new PlanRepository();
+        ProgressRepository progressRepository = new ProgressRepository();
+        
+        System.out.println("--- Test 1: Creating objects with VALID data ---");
+        try {
+            User validUser = new User("John", "Doe", "john.doe@university.edu");
+            System.out.println("✓ Successfully created User: " + validUser.getFullName());
+            userRepository.add(validUser);
+            System.out.println("✓ Successfully added User to repository\n");
+            
+            Coach validCoach = new Coach("Alice", "Williams", "alice.williams@university.edu", 5);
+            System.out.println("✓ Successfully created Coach: " + validCoach.getFullName());
+            coachRepository.add(validCoach);
+            System.out.println("✓ Successfully added Coach to repository\n");
+            
+            Exercise validExercise = new Exercise("Push-ups", 10, 3);
+            System.out.println("✓ Successfully created Exercise: " + validExercise.name());
+            exerciseRepository.add(validExercise);
+            System.out.println("✓ Successfully added Exercise to repository\n");
+            
+        } catch (InvalidDataException e) {
+            System.out.println("✗ Unexpected error: " + e.getMessage());
+            e.printStackTrace();
+        }
+        
+        System.out.println("--- Test 2: Creating objects with INVALID data (single field) ---");
+        try {
+            User invalidUser = new User("", "Doe", "invalid-email");
+            System.out.println("✗ ERROR: Should not have created invalid User");
+        } catch (InvalidDataException e) {
+            System.out.println("✓ Correctly caught InvalidDataException:");
+            System.out.println("  " + e.getMessage());
+            System.out.println("  Errors: " + e.getErrors() + "\n");
+        }
+        
+        System.out.println("--- Test 3: Creating objects with INVALID data (multiple fields) ---");
+        try {
+            User invalidUser2 = new User("", "", "not-an-email");
+            System.out.println("✗ ERROR: Should not have created invalid User");
+        } catch (InvalidDataException e) {
+            System.out.println("✓ Correctly caught InvalidDataException with multiple errors:");
+            System.out.println("  " + e.getMessage());
+            Map<String, String> errors = e.getErrors();
+            System.out.println("  Total errors: " + errors.size());
+            for (Map.Entry<String, String> error : errors.entrySet()) {
+                System.out.println("    - " + error.getKey() + ": " + error.getValue());
+            }
+            System.out.println();
+        }
+        
+        System.out.println("--- Test 4: Testing setters with INVALID data ---");
+        try {
+            User user = new User("Valid", "Name", "valid@university.edu");
+            System.out.println("✓ Created valid User");
+            
+            try {
+                user.setFirstName("");
+                System.out.println("✗ ERROR: Should not have set invalid firstName");
+            } catch (InvalidDataException e) {
+                System.out.println("✓ Correctly caught InvalidDataException in setFirstName:");
+                System.out.println("  " + e.getMessage() + "\n");
+            }
+            
+            try {
+                user.setEmail("invalid-email");
+                System.out.println("✗ ERROR: Should not have set invalid email");
+            } catch (InvalidDataException e) {
+                System.out.println("✓ Correctly caught InvalidDataException in setEmail:");
+                System.out.println("  " + e.getMessage() + "\n");
+            }
+            
+        } catch (InvalidDataException e) {
+            System.out.println("✗ Unexpected error: " + e.getMessage());
+        }
+        
+        System.out.println("--- Test 5: Testing record constructors with INVALID data ---");
+        try {
+            Exercise invalidExercise = new Exercise("", -1, 0);
+            System.out.println("✗ ERROR: Should not have created invalid Exercise");
+        } catch (RuntimeException e) {
+            if (e.getCause() instanceof InvalidDataException) {
+                InvalidDataException ide = (InvalidDataException) e.getCause();
+                System.out.println("✓ Correctly caught InvalidDataException for Exercise:");
+                System.out.println("  " + ide.getMessage());
+                Map<String, String> errors = ide.getErrors();
+                System.out.println("  Total errors: " + errors.size());
+                for (Map.Entry<String, String> error : errors.entrySet()) {
+                    System.out.println("    - " + error.getKey() + ": " + error.getValue());
+                }
+            } else {
+                System.out.println("✗ Unexpected exception: " + e.getClass().getName());
+            }
+            System.out.println();
+        }
+        
+        System.out.println("--- Test 6: Testing repository validation ---");
+        try {
+            User validUser2 = new User("Jane", "Smith", "jane.smith@university.edu");
+            userRepository.add(validUser2);
+            System.out.println("✓ Successfully added valid User to repository");
+            
+            try {
+                User duplicate = new User("Jane", "Smith", "jane.smith@university.edu");
+                userRepository.add(duplicate);
+                System.out.println("✗ ERROR: Should not have added duplicate");
+            } catch (InvalidDataException e) {
+                System.out.println("✓ Correctly caught InvalidDataException for duplicate:");
+                System.out.println("  " + e.getMessage() + "\n");
+            }
+            
+        } catch (InvalidDataException e) {
+            System.out.println("✗ Unexpected error: " + e.getMessage());
+        }
+        
+        System.out.println("--- Test 7: Complex object validation ---");
+        try {
+            Coach coach = new Coach("Bob", "Johnson", "bob.johnson@university.edu", 10);
+            Client invalidClient = new Client("", "Client", "invalid@email", null, coach);
+            System.out.println("✗ ERROR: Should not have created invalid Client");
+        } catch (InvalidDataException e) {
+            System.out.println("✓ Correctly caught InvalidDataException for Client:");
+            System.out.println("  " + e.getMessage());
+            Map<String, String> errors = e.getErrors();
+            System.out.println("  Total errors: " + errors.size());
+            for (Map.Entry<String, String> error : errors.entrySet()) {
+                System.out.println("    - " + error.getKey() + ": " + error.getValue());
+            }
+            System.out.println();
+        }
+        
+        System.out.println("=== VALIDATION DEMONSTRATION COMPLETE ===\n");
+    }
+    
     private static void demonstrateGenericRepository() {
         
         UserRepository userRepository = new UserRepository();
@@ -54,62 +197,67 @@ public class Main {
         
         System.out.println("--- Creating Different Object Types ---");
         
-        User user1 = new User("John", "Doe", "john.doe@university.edu");
-        User user2 = new User("Jane", "Smith", "jane.smith@university.edu");
-        User user3 = new User("Bob", "Johnson", "bob.johnson@university.edu");
-        
-        Coach coach1 = new Coach("Alice", "Williams", "alice.williams@university.edu", 5);
-        Coach coach2 = new Coach("Charlie", "Brown", "charlie.brown@university.edu", 10);
-        
-        Exercise exercise1 = Exercise.createExercise("Push-ups", 10, 3);
-        Exercise exercise2 = Exercise.createExercise("Sit-ups", 15, 3);
-        Exercise exercise3 = Exercise.createExercise("Squats", 12, 4);
+        try {
+            User user1 = new User("John", "Doe", "john.doe@university.edu");
+            User user2 = new User("Jane", "Smith", "jane.smith@university.edu");
+            User user3 = new User("Bob", "Johnson", "bob.johnson@university.edu");
+            
+            Coach coach1 = new Coach("Alice", "Williams", "alice.williams@university.edu", 5);
+            Coach coach2 = new Coach("Charlie", "Brown", "charlie.brown@university.edu", 10);
+            
+            Exercise exercise1 = new Exercise("Push-ups", 10, 3);
+            Exercise exercise2 = new Exercise("Sit-ups", 15, 3);
+            Exercise exercise3 = new Exercise("Squats", 12, 4);
 
-        Client client1 = new Client("Laura", "Lopez", "laura.lopez@university.edu", Level.BEGINNER, coach1);
-        Client client2 = new Client("Kevin", "Kim", "kevin.kim@university.edu", Level.ADVANCED, coach2);
+            Client client1 = new Client("Laura", "Lopez", "laura.lopez@university.edu", Level.BEGINNER, coach1);
+            Client client2 = new Client("Kevin", "Kim", "kevin.kim@university.edu", Level.ADVANCED, coach2);
 
-        Workout workout1 = Workout.createWorkout("Cardio Blast", 30, Intensity.HIGH, Arrays.asList(exercise1, exercise2));
-        Workout workout2 = Workout.createWorkout("Strength Builder", 45, Intensity.MEDIUM, Arrays.asList(exercise2, exercise3));
-        Objects.requireNonNull(workout1, "Workout1 should not be null");
-        Objects.requireNonNull(workout2, "Workout2 should not be null");
+            Workout workout1 = new Workout("Cardio Blast", 30, Intensity.HIGH, Arrays.asList(exercise1, exercise2));
+            Workout workout2 = new Workout("Strength Builder", 45, Intensity.MEDIUM, Arrays.asList(exercise2, exercise3));
 
-        Plan plan1 = new Plan(new ArrayList<>(List.of(workout1)), new Date(System.currentTimeMillis() + 86_400_000L), client1);
-        Plan plan2 = new Plan(new ArrayList<>(List.of(workout2)), new Date(System.currentTimeMillis() + 172_800_000L), client2);
+            Plan plan1 = new Plan(new ArrayList<>(List.of(workout1)), new Date(System.currentTimeMillis() + 86_400_000L), client1);
+            Plan plan2 = new Plan(new ArrayList<>(List.of(workout2)), new Date(System.currentTimeMillis() + 172_800_000L), client2);
 
-        Progress progress1 = new Progress(new Date(System.currentTimeMillis() - 86_400_000L), 72.5, 23.1, client1);
-        Progress progress2 = new Progress(new Date(System.currentTimeMillis()), 70.0, 22.4, client1);
-        
-        System.out.println("\n--- Adding Objects to Repositories ---");
-        
-        System.out.println("Adding users...");
-        userRepository.add(user1);
-        userRepository.add(user2);
-        userRepository.add(user3);
-        
-        System.out.println("\nAdding coaches...");
-        coachRepository.add(coach1);
-        coachRepository.add(coach2);
+            Progress progress1 = new Progress(new Date(System.currentTimeMillis() - 86_400_000L), 72.5, 23.1, client1);
+            Progress progress2 = new Progress(new Date(System.currentTimeMillis()), 70.0, 22.4, client1);
+            
+            System.out.println("\n--- Adding Objects to Repositories ---");
+            
+            System.out.println("Adding users...");
+            userRepository.add(user1);
+            userRepository.add(user2);
+            userRepository.add(user3);
+            
+            System.out.println("\nAdding coaches...");
+            coachRepository.add(coach1);
+            coachRepository.add(coach2);
 
-        System.out.println("\nAdding clients...");
-        clientRepository.add(client1);
-        clientRepository.add(client2);
-        
-        System.out.println("\nAdding exercises...");
-        exerciseRepository.add(exercise1);
-        exerciseRepository.add(exercise2);
-        exerciseRepository.add(exercise3);
+            System.out.println("\nAdding clients...");
+            clientRepository.add(client1);
+            clientRepository.add(client2);
+            
+            System.out.println("\nAdding exercises...");
+            exerciseRepository.add(exercise1);
+            exerciseRepository.add(exercise2);
+            exerciseRepository.add(exercise3);
 
-        System.out.println("\nAdding workouts...");
-        workoutRepository.add(workout1);
-        workoutRepository.add(workout2);
+            System.out.println("\nAdding workouts...");
+            workoutRepository.add(workout1);
+            workoutRepository.add(workout2);
 
-        System.out.println("\nAdding plans...");
-        planRepository.add(plan1);
-        planRepository.add(plan2);
+            System.out.println("\nAdding plans...");
+            planRepository.add(plan1);
+            planRepository.add(plan2);
 
-        System.out.println("\nAdding progress entries...");
-        progressRepository.add(progress1);
-        progressRepository.add(progress2);
+            System.out.println("\nAdding progress entries...");
+            progressRepository.add(progress1);
+            progressRepository.add(progress2);
+        } catch (InvalidDataException e) {
+            logger.severe("Validation error in demonstrateGenericRepository: " + e.getMessage());
+            System.err.println("Validation error: " + e.getMessage());
+            e.printStackTrace();
+            return;
+        }
         
         System.out.println("\nFind by Identity");
         
@@ -135,19 +283,33 @@ public class Main {
         
         System.out.println("\n--- Demonstrating Duplicate Handling ---");
         
-        User duplicateUser = new User("John", "Doe", "john.doe@university.edu");
-        System.out.println("\nTry to add duplicate user with email: john.doe@university.edu");
-        System.out.println("User to add: " + duplicateUser.getFullName() + " (" + duplicateUser.getEmail() + ")");
-        userRepository.add(duplicateUser);
-        System.out.println(userRepository.getAll().size());
-        System.out.println("Original user still in repository: " + userRepository.findByIdentity("john.doe@university.edu").getFullName());
-        
-        Exercise duplicateExercise = Exercise.createExercise("Push-ups", 20, 5);
-        System.out.println("\nTry to add duplicate exercise with name: Push-ups");
-        exerciseRepository.add(duplicateExercise);
-        System.out.println(exerciseRepository.getAll().size());
-        Exercise existingExercise = exerciseRepository.findByIdentity("Push-ups");
-        System.out.println("Original exercise still in repository: " + existingExercise.name() + " (" + existingExercise.reps() + " reps, " + existingExercise.sets() + " sets)");
+        try {
+            User duplicateUser = new User("John", "Doe", "john.doe@university.edu");
+            System.out.println("\nTry to add duplicate user with email: john.doe@university.edu");
+            System.out.println("User to add: " + duplicateUser.getFullName() + " (" + duplicateUser.getEmail() + ")");
+            try {
+                userRepository.add(duplicateUser);
+                System.out.println("ERROR: Should have thrown exception for duplicate");
+            } catch (InvalidDataException e) {
+                System.out.println("Correctly caught InvalidDataException for duplicate: " + e.getMessage());
+            }
+            System.out.println(userRepository.getAll().size());
+            System.out.println("Original user still in repository: " + userRepository.findByIdentity("john.doe@university.edu").getFullName());
+            
+            Exercise duplicateExercise = new Exercise("Push-ups", 20, 5);
+            System.out.println("\nTry to add duplicate exercise with name: Push-ups");
+            try {
+                exerciseRepository.add(duplicateExercise);
+                System.out.println("ERROR: Should have thrown exception for duplicate");
+            } catch (InvalidDataException e) {
+                System.out.println("Correctly caught InvalidDataException for duplicate: " + e.getMessage());
+            }
+            System.out.println(exerciseRepository.getAll().size());
+            Exercise existingExercise = exerciseRepository.findByIdentity("Push-ups");
+            System.out.println("Original exercise still in repository: " + existingExercise.name() + " (" + existingExercise.reps() + " reps, " + existingExercise.sets() + " sets)");
+        } catch (InvalidDataException e) {
+            logger.warning("Error creating duplicate objects: " + e.getMessage());
+        }
         
         System.out.println("\n--- Sorting Demonstrations ---");
 
@@ -211,41 +373,48 @@ public class Main {
         PlanRepository planRepository = new PlanRepository();
         ProgressRepository progressRepository = new ProgressRepository();
         
-        User user4 = new User("John", "Smith", "john.smith@university.edu");
-        User user5 = new User("Alice", "Doe", "alice.doe@university.edu");
-        userRepository.add(user4);
-        userRepository.add(user5);
-        
-        Coach coach1 = new Coach("Alice", "Williams", "alice.williams@university.edu", 5);
-        Coach coach3 = new Coach("David", "Wilson", "david.wilson@university.edu", 7);
-        Coach coach4 = new Coach("Emma", "Brown", "emma.brown@university.edu", 3);
-        coachRepository.add(coach1);
-        coachRepository.add(coach3);
-        coachRepository.add(coach4);
-        
-        Exercise exercise4 = Exercise.createExercise("Pull-ups", 8, 3);
-        Exercise exercise5 = Exercise.createExercise("Push-ups Advanced", 20, 4);
-        Exercise exercise6 = Exercise.createExercise("Lunges", 12, 3);
-        exerciseRepository.add(exercise4);
-        exerciseRepository.add(exercise5);
-        exerciseRepository.add(exercise6);
-        
-        Client client3 = new Client("Sarah", "Johnson", "sarah.johnson@university.edu", Level.INTERMEDIATE, coach3);
-        Client client4 = new Client("Mike", "Doe", "mike.doe@university.edu", Level.BEGINNER, coach1);
-        clientRepository.add(client3);
-        clientRepository.add(client4);
-        
-        Workout workout3 = Workout.createWorkout("Full Body Workout", 60, Intensity.HIGH, Arrays.asList(exercise4, exercise5));
-        Workout workout4 = Workout.createWorkout("Cardio Session", 25, Intensity.LOW, Arrays.asList(exercise6));
-        workoutRepository.add(workout3);
-        workoutRepository.add(workout4);
-        
-        Plan plan3 = new Plan(new ArrayList<>(Arrays.asList(workout3, workout4)), 
-                new Date(System.currentTimeMillis() + 259_200_000L), client3);
-        planRepository.add(plan3);
-        
-        Progress progress3 = new Progress(new Date(System.currentTimeMillis() - 43_200_000L), 75.0, 24.0, client3);
-        progressRepository.add(progress3);
+        Client client3 = null;
+        try {
+            User user4 = new User("John", "Smith", "john.smith@university.edu");
+            User user5 = new User("Alice", "Doe", "alice.doe@university.edu");
+            userRepository.add(user4);
+            userRepository.add(user5);
+            
+            Coach coach1 = new Coach("Alice", "Williams", "alice.williams@university.edu", 5);
+            Coach coach3 = new Coach("David", "Wilson", "david.wilson@university.edu", 7);
+            Coach coach4 = new Coach("Emma", "Brown", "emma.brown@university.edu", 3);
+            coachRepository.add(coach1);
+            coachRepository.add(coach3);
+            coachRepository.add(coach4);
+            
+            Exercise exercise4 = new Exercise("Pull-ups", 8, 3);
+            Exercise exercise5 = new Exercise("Push-ups Advanced", 20, 4);
+            Exercise exercise6 = new Exercise("Lunges", 12, 3);
+            exerciseRepository.add(exercise4);
+            exerciseRepository.add(exercise5);
+            exerciseRepository.add(exercise6);
+            
+            client3 = new Client("Sarah", "Johnson", "sarah.johnson@university.edu", Level.INTERMEDIATE, coach3);
+            Client client4 = new Client("Mike", "Doe", "mike.doe@university.edu", Level.BEGINNER, coach1);
+            clientRepository.add(client3);
+            clientRepository.add(client4);
+            
+            Workout workout3 = new Workout("Full Body Workout", 60, Intensity.HIGH, Arrays.asList(exercise4, exercise5));
+            Workout workout4 = new Workout("Cardio Session", 25, Intensity.LOW, Arrays.asList(exercise6));
+            workoutRepository.add(workout3);
+            workoutRepository.add(workout4);
+            
+            Plan plan3 = new Plan(new ArrayList<>(Arrays.asList(workout3, workout4)), 
+                    new Date(System.currentTimeMillis() + 259_200_000L), client3);
+            planRepository.add(plan3);
+            
+            Progress progress3 = new Progress(new Date(System.currentTimeMillis() - 43_200_000L), 75.0, 24.0, client3);
+            progressRepository.add(progress3);
+        } catch (InvalidDataException e) {
+            logger.severe("Validation error in demonstrateSearchMethods: " + e.getMessage());
+            System.err.println("Validation error: " + e.getMessage());
+            return;
+        }
         
         System.out.println("\n--- Search by First Name ---");
         List<User> usersNamedJohn = userRepository.findByFirstName("John");
@@ -297,8 +466,14 @@ public class Main {
         allExercisesInWorkouts.forEach(e -> System.out.println("  - " + e.name()));
         
         System.out.println("\n--- Search Plans by Client ---");
-        List<Plan> client3Plans = planRepository.findByClient(client3);
-        System.out.println("Plans for " + client3.getFullName() + ": " + client3Plans.size());
+        if (client3 != null) {
+            List<Plan> client3Plans = planRepository.findByClient(client3);
+            System.out.println("Plans for " + client3.getFullName() + ": " + client3Plans.size());
+        } else if (!clientRepository.getAll().isEmpty()) {
+            Client firstClient = clientRepository.getAll().get(0);
+            List<Plan> clientPlans = planRepository.findByClient(firstClient);
+            System.out.println("Plans for " + firstClient.getFullName() + ": " + clientPlans.size());
+        }
         
         System.out.println("\n--- Search Progress by Weight Range ---");
         List<Progress> progressInRange = progressRepository.findByWeightRange(70.0, 75.0);
@@ -311,17 +486,23 @@ public class Main {
         ExerciseRepository exerciseRepository = new ExerciseRepository();
         CoachRepository coachRepository = new CoachRepository();
         
-        userRepository.add(new User("Test1", "User1", "test1@test.com"));
-        userRepository.add(new User("Test2", "User2", "test2@test.com"));
-        userRepository.add(new User("Test3", "User3", "test3@test.com"));
-        
-        exerciseRepository.add(Exercise.createExercise("Exercise1", 10, 3));
-        exerciseRepository.add(Exercise.createExercise("Exercise2", 15, 4));
-        exerciseRepository.add(Exercise.createExercise("Exercise3", 20, 5));
-        
-        coachRepository.add(new Coach("Coach1", "Last1", "coach1@test.com", 5));
-        coachRepository.add(new Coach("Coach2", "Last2", "coach2@test.com", 10));
-        coachRepository.add(new Coach("Coach3", "Last3", "coach3@test.com", 15));
+        try {
+            userRepository.add(new User("Test1", "User1", "test1@test.com"));
+            userRepository.add(new User("Test2", "User2", "test2@test.com"));
+            userRepository.add(new User("Test3", "User3", "test3@test.com"));
+            
+            exerciseRepository.add(new Exercise("Exercise1", 10, 3));
+            exerciseRepository.add(new Exercise("Exercise2", 15, 4));
+            exerciseRepository.add(new Exercise("Exercise3", 20, 5));
+            
+            coachRepository.add(new Coach("Coach1", "Last1", "coach1@test.com", 5));
+            coachRepository.add(new Coach("Coach2", "Last2", "coach2@test.com", 10));
+            coachRepository.add(new Coach("Coach3", "Last3", "coach3@test.com", 15));
+        } catch (InvalidDataException e) {
+            logger.severe("Validation error in demonstrateTerminalOperations: " + e.getMessage());
+            System.err.println("Validation error: " + e.getMessage());
+            return;
+        }
         
         Set<String> userEmails = userRepository.getAll().stream()
                 .map(User::getEmail)
@@ -377,13 +558,17 @@ public class Main {
         ExerciseRepository exerciseRepository = new ExerciseRepository();
         
         System.out.println("\n--- Creating Large Dataset ---");
-        for (int i = 1; i <= 10000; i++) {
-            Exercise exercise = Exercise.createExercise("Exercise" + i, 
-                    (i % 50) + 1, 
-                    (i % 10) + 1);
-            if (exercise != null) {
+        try {
+            for (int i = 1; i <= 10000; i++) {
+                Exercise exercise = new Exercise("Exercise" + i, 
+                        (i % 50) + 1, 
+                        (i % 10) + 1);
                 exerciseRepository.add(exercise);
             }
+        } catch (InvalidDataException e) {
+            logger.severe("Validation error in compareStreamPerformance: " + e.getMessage());
+            System.err.println("Validation error: " + e.getMessage());
+            return;
         }
         
         System.out.println("Created " + exerciseRepository.getAll().size() + " exercises");
@@ -464,31 +649,73 @@ public class Main {
             ProgressRepository progressRepository = new ProgressRepository();
             
             List<User> users = generator.generateUsers();
-            users.forEach(userRepository::add);
+            users.forEach(u -> {
+                try {
+                    userRepository.add(u);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add user: " + e.getMessage());
+                }
+            });
             System.out.println("Generated " + users.size() + " users");
             
             List<Coach> coaches = generator.generateCoaches();
-            coaches.forEach(coachRepository::add);
+            coaches.forEach(c -> {
+                try {
+                    coachRepository.add(c);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add coach: " + e.getMessage());
+                }
+            });
             System.out.println("Generated " + coaches.size() + " coaches");
             
             List<Exercise> exercises = generator.generateExercises();
-            exercises.forEach(exerciseRepository::add);
+            exercises.forEach(e -> {
+                try {
+                    exerciseRepository.add(e);
+                } catch (InvalidDataException ex) {
+                    logger.warning("Failed to add exercise: " + ex.getMessage());
+                }
+            });
             System.out.println("Generated " + exercises.size() + " exercises");
             
             List<Client> clients = generator.generateClients(coaches);
-            clients.forEach(clientRepository::add);
+            clients.forEach(c -> {
+                try {
+                    clientRepository.add(c);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add client: " + e.getMessage());
+                }
+            });
             System.out.println("Generated " + clients.size() + " clients");
             
             List<Workout> workouts = generator.generateWorkouts(exercises);
-            workouts.forEach(workoutRepository::add);
+            workouts.forEach(w -> {
+                try {
+                    workoutRepository.add(w);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add workout: " + e.getMessage());
+                }
+            });
             System.out.println("Generated " + workouts.size() + " workouts");
             
             List<Plan> plans = generator.generatePlans(workouts, clients);
-            plans.forEach(planRepository::add);
+            plans.forEach(p -> {
+                try {
+                    planRepository.add(p);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add plan: " + e.getMessage());
+                }
+            });
             System.out.println("Generated " + plans.size() + " plans");
             
             List<Progress> progressList = generator.generateProgress(clients);
-            progressList.forEach(progressRepository::add);
+            progressList.forEach(p -> {
+                try {
+                    progressRepository.add(p);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add progress: " + e.getMessage());
+                }
+            });
             System.out.println("Generated " + progressList.size() + " progress entries");
             
             System.out.println("\n--- Serializing to JSON ---");
@@ -527,31 +754,73 @@ public class Main {
             ProgressRepository progressRepositoryFromJson = new ProgressRepository();
             
             List<User> usersFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_users.json"), User.class);
-            usersFromJson.forEach(userRepositoryFromJson::add);
+            usersFromJson.forEach(u -> {
+                try {
+                    userRepositoryFromJson.add(u);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add user from JSON: " + e.getMessage());
+                }
+            });
             System.out.println("Deserialized " + usersFromJson.size() + " users from JSON");
             
             List<Coach> coachesFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_coaches.json"), Coach.class);
-            coachesFromJson.forEach(coachRepositoryFromJson::add);
+            coachesFromJson.forEach(c -> {
+                try {
+                    coachRepositoryFromJson.add(c);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add coach from JSON: " + e.getMessage());
+                }
+            });
             System.out.println("Deserialized " + coachesFromJson.size() + " coaches from JSON");
             
             List<Exercise> exercisesFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_exercises.json"), Exercise.class);
-            exercisesFromJson.forEach(exerciseRepositoryFromJson::add);
+            exercisesFromJson.forEach(e -> {
+                try {
+                    exerciseRepositoryFromJson.add(e);
+                } catch (InvalidDataException ex) {
+                    logger.warning("Failed to add exercise from JSON: " + ex.getMessage());
+                }
+            });
             System.out.println("Deserialized " + exercisesFromJson.size() + " exercises from JSON");
             
             List<Client> clientsFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_clients.json"), Client.class);
-            clientsFromJson.forEach(clientRepositoryFromJson::add);
+            clientsFromJson.forEach(c -> {
+                try {
+                    clientRepositoryFromJson.add(c);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add client from JSON: " + e.getMessage());
+                }
+            });
             System.out.println("Deserialized " + clientsFromJson.size() + " clients from JSON");
             
             List<Workout> workoutsFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_workouts.json"), Workout.class);
-            workoutsFromJson.forEach(workoutRepositoryFromJson::add);
+            workoutsFromJson.forEach(w -> {
+                try {
+                    workoutRepositoryFromJson.add(w);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add workout from JSON: " + e.getMessage());
+                }
+            });
             System.out.println("Deserialized " + workoutsFromJson.size() + " workouts from JSON");
             
             List<Plan> plansFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_plans.json"), Plan.class);
-            plansFromJson.forEach(planRepositoryFromJson::add);
+            plansFromJson.forEach(p -> {
+                try {
+                    planRepositoryFromJson.add(p);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add plan from JSON: " + e.getMessage());
+                }
+            });
             System.out.println("Deserialized " + plansFromJson.size() + " plans from JSON");
             
             List<Progress> progressFromJson = jsonService.deserializeFromFile(jsonPath.replace(".json", "_progress.json"), Progress.class);
-            progressFromJson.forEach(progressRepositoryFromJson::add);
+            progressFromJson.forEach(p -> {
+                try {
+                    progressRepositoryFromJson.add(p);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add progress from JSON: " + e.getMessage());
+                }
+            });
             System.out.println("Deserialized " + progressFromJson.size() + " progress entries from JSON");
             
             System.out.println("\n--- Deserializing from YAML ---");
@@ -564,31 +833,73 @@ public class Main {
             ProgressRepository progressRepositoryFromYaml = new ProgressRepository();
             
             List<User> usersFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_users.yaml"), User.class);
-            usersFromYaml.forEach(userRepositoryFromYaml::add);
+            usersFromYaml.forEach(u -> {
+                try {
+                    userRepositoryFromYaml.add(u);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add user from YAML: " + e.getMessage());
+                }
+            });
             System.out.println("Deserialized " + usersFromYaml.size() + " users from YAML");
             
             List<Coach> coachesFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_coaches.yaml"), Coach.class);
-            coachesFromYaml.forEach(coachRepositoryFromYaml::add);
+            coachesFromYaml.forEach(c -> {
+                try {
+                    coachRepositoryFromYaml.add(c);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add coach from YAML: " + e.getMessage());
+                }
+            });
             System.out.println("Deserialized " + coachesFromYaml.size() + " coaches from YAML");
             
             List<Exercise> exercisesFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_exercises.yaml"), Exercise.class);
-            exercisesFromYaml.forEach(exerciseRepositoryFromYaml::add);
+            exercisesFromYaml.forEach(e -> {
+                try {
+                    exerciseRepositoryFromYaml.add(e);
+                } catch (InvalidDataException ex) {
+                    logger.warning("Failed to add exercise from YAML: " + ex.getMessage());
+                }
+            });
             System.out.println("Deserialized " + exercisesFromYaml.size() + " exercises from YAML");
             
             List<Client> clientsFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_clients.yaml"), Client.class);
-            clientsFromYaml.forEach(clientRepositoryFromYaml::add);
+            clientsFromYaml.forEach(c -> {
+                try {
+                    clientRepositoryFromYaml.add(c);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add client from YAML: " + e.getMessage());
+                }
+            });
             System.out.println("Deserialized " + clientsFromYaml.size() + " clients from YAML");
             
             List<Workout> workoutsFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_workouts.yaml"), Workout.class);
-            workoutsFromYaml.forEach(workoutRepositoryFromYaml::add);
+            workoutsFromYaml.forEach(w -> {
+                try {
+                    workoutRepositoryFromYaml.add(w);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add workout from YAML: " + e.getMessage());
+                }
+            });
             System.out.println("Deserialized " + workoutsFromYaml.size() + " workouts from YAML");
             
             List<Plan> plansFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_plans.yaml"), Plan.class);
-            plansFromYaml.forEach(planRepositoryFromYaml::add);
+            plansFromYaml.forEach(p -> {
+                try {
+                    planRepositoryFromYaml.add(p);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add plan from YAML: " + e.getMessage());
+                }
+            });
             System.out.println("Deserialized " + plansFromYaml.size() + " plans from YAML");
             
             List<Progress> progressFromYaml = yamlService.deserializeFromFile(yamlPath.replace(".yaml", "_progress.yaml"), Progress.class);
-            progressFromYaml.forEach(progressRepositoryFromYaml::add);
+            progressFromYaml.forEach(p -> {
+                try {
+                    progressRepositoryFromYaml.add(p);
+                } catch (InvalidDataException e) {
+                    logger.warning("Failed to add progress from YAML: " + e.getMessage());
+                }
+            });
             System.out.println("Deserialized " + progressFromYaml.size() + " progress entries from YAML");
             
             System.out.println("\n--- Comparing Original and Deserialized Data ---");
