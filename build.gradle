@@ -1,6 +1,8 @@
 plugins {
     id 'java'
     id 'application'
+    id 'war'
+    id 'org.gretty' version '4.0.3'
 }
 
 application {
@@ -35,6 +37,8 @@ sourceSets {
     }
 }
 
+webAppDirName = 'src/main/webapp'
+
 task copyClassesToIntelliJ(type: Copy) {
     from 'build/classes/java/main'
     into 'out/production/main'
@@ -50,6 +54,11 @@ dependencies {
     implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.15.2'
     implementation 'org.yaml:snakeyaml:2.0'
     
+    compileOnly 'jakarta.servlet:jakarta.servlet-api:6.0.0'
+    
+    implementation 'org.slf4j:slf4j-api:2.0.9'
+    implementation 'org.slf4j:slf4j-simple:2.0.9'
+    
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -61,5 +70,21 @@ test {
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
+}
+
+gretty {
+    httpPort = 8080
+    contextPath = '/JavaLab1'
+    servletContainer = 'tomcat10'
+    debugPort = 5005
+    debugSuspend = false
+}
+
+task runRestClient(type: JavaExec) {
+    group = 'application'
+    description = 'Runs the REST API client'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'client.RestApiClient'
+    dependsOn compileJava
 }
 
