@@ -1,6 +1,7 @@
 package repositories;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 public class GenericRepository<T> {
@@ -10,7 +11,7 @@ public class GenericRepository<T> {
 
     public GenericRepository(IdentityExtractor<T> identityExtractor) {
         this.identityExtractor = identityExtractor;
-        this.items = new HashMap<>();
+        this.items = new ConcurrentHashMap<>();
         logger.info("GenericRepository initialized with IdentityExtractor");
     }
 
@@ -28,12 +29,11 @@ public class GenericRepository<T> {
             throw new exception.InvalidDataException("Item identity cannot be null or empty");
         }
 
-        if (items.containsKey(identity)) {
+        T existing = items.putIfAbsent(identity, item);
+        if (existing != null) {
             logger.warning("Duplicate: Item with identity " + identity + "  exists. Duplicate not added.");
             throw new exception.InvalidDataException("Item with identity '" + identity + "' already exists");
         }
-
-        items.put(identity, item);
         logger.info("Successfully added item with identity: " + identity);
     }
 

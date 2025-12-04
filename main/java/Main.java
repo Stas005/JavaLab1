@@ -29,12 +29,8 @@ public class Main {
         logger.info("Generic Repository Demonstration");
         
         try {
-            demonstrateValidation();
-            demonstrateGenericRepository();
-            demonstrateSearchMethods();
-            demonstrateTerminalOperations();
-            compareStreamPerformance();
-            demonstrateSerialization();
+            demonstrateParallelLoadingAndProcessing();
+            demonstrateAsyncProcessingComparison();
             
             logger.info("Application completed successfully");
             
@@ -45,7 +41,6 @@ public class Main {
     }
     
     private static void demonstrateValidation() {
-        System.out.println("\n=== VALIDATION DEMONSTRATION ===\n");
         
         UserRepository userRepository = new UserRepository();
         CoachRepository coachRepository = new CoachRepository();
@@ -927,6 +922,114 @@ public class Main {
             System.err.println("Unexpected error: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    private static void demonstrateParallelLoadingAndProcessing() {
+        UserRepository userRepository = new UserRepository();
+        CoachRepository coachRepository = new CoachRepository();
+        ClientRepository clientRepository = new ClientRepository();
+        ExerciseRepository exerciseRepository = new ExerciseRepository();
+        WorkoutRepository workoutRepository = new WorkoutRepository();
+        PlanRepository planRepository = new PlanRepository();
+        ProgressRepository progressRepository = new ProgressRepository();
+
+        RepositoryDataLoader loader = new RepositoryDataLoader();
+
+        System.out.println("--- Loading repositories from JSON using parallelStream ---");
+        long start = System.nanoTime();
+        loader.loadAllFromJsonWithParallelStream(
+                userRepository,
+                coachRepository,
+                clientRepository,
+                exerciseRepository,
+                workoutRepository,
+                planRepository,
+                progressRepository
+        );
+        long durationMs = (System.nanoTime() - start) / 1_000_000;
+        System.out.println("parallelStream loading completed in " + durationMs + " ms");
+        System.out.println("Users: " + userRepository.getAll().size());
+        System.out.println("Coaches: " + coachRepository.getAll().size());
+        System.out.println("Clients: " + clientRepository.getAll().size());
+        System.out.println("Exercises: " + exerciseRepository.getAll().size());
+        System.out.println("Workouts: " + workoutRepository.getAll().size());
+        System.out.println("Plans: " + planRepository.getAll().size());
+        System.out.println("Progress entries: " + progressRepository.getAll().size());
+
+        System.out.println("\n--- Loading repositories from JSON using CompletableFuture ---");
+        UserRepository cfUserRepository = new UserRepository();
+        CoachRepository cfCoachRepository = new CoachRepository();
+        ClientRepository cfClientRepository = new ClientRepository();
+        ExerciseRepository cfExerciseRepository = new ExerciseRepository();
+        WorkoutRepository cfWorkoutRepository = new WorkoutRepository();
+        PlanRepository cfPlanRepository = new PlanRepository();
+        ProgressRepository cfProgressRepository = new ProgressRepository();
+
+        start = System.nanoTime();
+        loader.loadAllFromJsonWithCompletableFuture(
+                cfUserRepository,
+                cfCoachRepository,
+                cfClientRepository,
+                cfExerciseRepository,
+                cfWorkoutRepository,
+                cfPlanRepository,
+                cfProgressRepository
+        );
+        durationMs = (System.nanoTime() - start) / 1_000_000;
+        System.out.println("CompletableFuture loading completed in " + durationMs + " ms");
+        System.out.println("Users: " + cfUserRepository.getAll().size());
+        System.out.println("Coaches: " + cfCoachRepository.getAll().size());
+        System.out.println("Clients: " + cfClientRepository.getAll().size());
+        System.out.println("Exercises: " + cfExerciseRepository.getAll().size());
+        System.out.println("Workouts: " + cfWorkoutRepository.getAll().size());
+        System.out.println("Plans: " + cfPlanRepository.getAll().size());
+        System.out.println("Progress entries: " + cfProgressRepository.getAll().size());
+    }
+
+    private static void demonstrateAsyncProcessingComparison() {
+
+        ExerciseRepository exerciseRepository = new ExerciseRepository();
+        DataProcessingService processingService = new DataProcessingService(
+                Runtime.getRuntime().availableProcessors()
+        );
+
+        processingService.populateExercises(exerciseRepository, 10000);
+        var source = exerciseRepository.getAll();
+
+        long start;
+        long durationParallelStream;
+        long durationExecutor;
+        long durationCompletableFuture;
+
+        start = System.nanoTime();
+        var parallelResult = processingService.filterWithParallelStream(source);
+        durationParallelStream = System.nanoTime() - start;
+
+        try {
+            start = System.nanoTime();
+            var executorResult = processingService.filterWithExecutorService(source);
+            durationExecutor = System.nanoTime() - start;
+
+            start = System.nanoTime();
+            var cfResult = processingService.filterWithCompletableFuture(source).join();
+            durationCompletableFuture = System.nanoTime() - start;
+
+            System.out.println("parallelStream result size: " + parallelResult.size());
+            System.out.println("ExecutorService result size: " + executorResult.size());
+            System.out.println("CompletableFuture result size: " + cfResult.size());
+
+            System.out.println("\n--- Time comparison (ms) ---");
+            System.out.println("parallelStream: " + durationParallelStream / 1_000_000.0);
+            System.out.println("ExecutorService: " + durationExecutor / 1_000_000.0);
+            System.out.println("CompletableFuture: " + durationCompletableFuture / 1_000_000.0);
+
+        } catch (InterruptedException e) {
+            logger.severe("ExecutorService processing interrupted: " + e.getMessage());
+            Thread.currentThread().interrupt();
+        } finally {
+            processingService.shutdown();
+        }
+
     }
     
     private static <T> void compareRepositories(String name, List<T> original, List<T> fromJson, List<T> fromYaml) {
